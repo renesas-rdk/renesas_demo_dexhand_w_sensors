@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rzv_demo_dexhand_w_sensors</name>
+  <version>0.1.0</version>
+  <description>Launch files for dexterous hand demo with integrated force and tactile sensors</description>
+  <maintainer email="baoan.du.xj@renesas.com">Baoan Du</maintainer>
+  <license>Apache License 2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Composable AI nodes -->
+  <exec_depend>rclcpp_components</exec_depend>
+  <exec_depend>rzv_pose_estimation</exec_depend>
+  <exec_depend>rzv_soft_objects_detection</exec_depend>
+
+  <!-- Camera -->
+  <exec_depend>v4l2_camera</exec_depend>
+  <exec_depend>topic_tools</exec_depend>
+
+  <!-- Visualization -->
+  <exec_depend>foxglove_keypoint_publisher</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+
+  <!-- Robot bringup and hand control -->
+  <exec_depend>inspire_rh56e2_hand_bringup</exec_depend>
+  <exec_depend>arm_hand_control</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

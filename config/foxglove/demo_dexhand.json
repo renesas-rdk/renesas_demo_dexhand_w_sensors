@@ -1,0 +1,441 @@
+{
+  "configById": {
+    "Image!1buut6t": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 45,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "transforms": {
+          "visible": true
+        }
+      },
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {
+        "imageTopic": "/soft_objects_camera/image_raw",
+        "annotations": {
+          "/hand_landmark_estimation/landmarks_visualization": {
+            "visible": true
+          },
+          "/hand_landmark_estimation/bbox_visualization": {
+            "visible": false
+          },
+          "/landmarks_visualization": {
+            "visible": false
+          },
+          "/bbox_visualization": {
+            "visible": false
+          },
+          "/inference_timing_visualization": {
+            "visible": true
+          },
+          "/soft_obj_bbox_visualization": {
+            "visible": true
+          }
+        }
+      },
+      "synchronize": false
+    },
+    "Image!3xklqp8": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 45,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "transforms": {
+          "visible": true
+        }
+      },
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {
+        "imageTopic": "/hand_camera/image_raw",
+        "annotations": {
+          "/hand_landmark_estimation/landmarks_visualization": {
+            "visible": true
+          },
+          "/hand_landmark_estimation/bbox_visualization": {
+            "visible": false
+          },
+          "/landmarks_visualization": {
+            "visible": true
+          },
+          "/bbox_visualization": {
+            "visible": false
+          }
+        }
+      },
+      "synchronize": false
+    },
+    "3D!18i6zy7": {
+      "layers": {
+        "845139cb-26bc-40b3-8161-8ab60af4baf5": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "845139cb-26bc-40b3-8161-8ab60af4baf5",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "30e5fcb1-b77d-4103-b8d3-e00c372ccff8": {
+          "displayMode": "auto",
+          "fallbackColor": "#dadada",
+          "showAxis": false,
+          "axisScale": 1,
+          "visible": true,
+          "frameLocked": true,
+          "instanceId": "30e5fcb1-b77d-4103-b8d3-e00c372ccff8",
+          "label": "URDF",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/robot_description",
+          "framePrefix": "",
+          "order": 2,
+          "showOutlines": false
+        }
+      },
+      "cameraState": {
+        "perspective": true,
+        "distance": 0.7504827842222936,
+        "phi": 66.28176713277108,
+        "thetaOffset": -83.34032718056942,
+        "targetOffset": [
+          -0.22226608076165263,
+          0.017034301778945115,
+          -4.6325381644436335e-20
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-none",
+      "followTf": "world",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "backgroundColor": "#3d3d3d",
+        "transforms": {
+          "visible": false
+        }
+      },
+      "transforms": {
+        "frame:camera": {
+          "visible": false
+        },
+        "frame:right_hand/hand_base_link": {
+          "visible": false
+        },
+        "frame:right_hand/index_proximal": {
+          "visible": false
+        },
+        "frame:right_hand/index_intermediate": {
+          "visible": false
+        },
+        "frame:right_hand/middle_proximal": {
+          "visible": false
+        },
+        "frame:right_hand/middle_intermediate": {
+          "visible": false
+        },
+        "frame:right_hand/pinky_proximal": {
+          "visible": false
+        },
+        "frame:right_hand/pinky_intermediate": {
+          "visible": false
+        },
+        "frame:right_hand/ring_proximal": {
+          "visible": false
+        },
+        "frame:right_hand/ring_intermediate": {
+          "visible": false
+        },
+        "frame:right_hand/thumb_proximal_base": {
+          "visible": false
+        },
+        "frame:right_hand/thumb_proximal": {
+          "visible": false
+        },
+        "frame:right_hand/thumb_intermediate": {
+          "visible": false
+        },
+        "frame:right_hand/thumb_distal": {
+          "visible": false
+        },
+        "frame:left_hand/hand_base_link": {
+          "visible": false
+        },
+        "frame:left_hand/index_proximal": {
+          "visible": false
+        },
+        "frame:left_hand/index_intermediate": {
+          "visible": false
+        },
+        "frame:left_hand/middle_proximal": {
+          "visible": false
+        },
+        "frame:left_hand/middle_intermediate": {
+          "visible": false
+        },
+        "frame:left_hand/pinky_proximal": {
+          "visible": false
+        },
+        "frame:left_hand/pinky_intermediate": {
+          "visible": false
+        },
+        "frame:left_hand/ring_proximal": {
+          "visible": false
+        },
+        "frame:left_hand/ring_intermediate": {
+          "visible": false
+        },
+        "frame:left_hand/thumb_proximal_base": {
+          "visible": false
+        },
+        "frame:left_hand/thumb_proximal": {
+          "visible": false
+        },
+        "frame:left_hand/thumb_intermediate": {
+          "visible": false
+        },
+        "frame:left_hand/thumb_distal": {
+          "visible": false
+        },
+        "frame:right_hand/base": {
+          "visible": false
+        },
+        "frame:right_hand/index_tip": {
+          "visible": false
+        },
+        "frame:right_hand/middle_tip": {
+          "visible": false
+        },
+        "frame:right_hand/pinky_tip": {
+          "visible": false
+        },
+        "frame:right_hand/ring_tip": {
+          "visible": false
+        },
+        "frame:right_hand/thumb_tip": {
+          "visible": false
+        },
+        "frame:left_hand/base": {
+          "visible": false
+        },
+        "frame:left_hand/index_tip": {
+          "visible": false
+        },
+        "frame:left_hand/middle_tip": {
+          "visible": false
+        },
+        "frame:left_hand/pinky_tip": {
+          "visible": false
+        },
+        "frame:left_hand/ring_tip": {
+          "visible": false
+        },
+        "frame:left_hand/thumb_tip": {
+          "visible": false
+        },
+        "frame:left_hand/base_link": {
+          "visible": false
+        },
+        "frame:left_hand/fz11_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz12_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz13_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz21_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz22_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz31_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz32_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz41_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz42_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz51_Link": {
+          "visible": false
+        },
+        "frame:left_hand/fz52_Link": {
+          "visible": false
+        },
+        "frame:right_hand/base_link": {
+          "visible": false
+        },
+        "frame:right_hand/fy11_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy12_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy13_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy21_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy22_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy31_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy32_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy41_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy42_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy51_Link": {
+          "visible": false
+        },
+        "frame:right_hand/fy52_Link": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "/camera_info": {
+          "visible": false
+        },
+        "/robot_description": {
+          "visible": true
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "fixedFrame": "world",
+      "synchronize": false
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": {
+      "first": "Image!1buut6t",
+      "second": "Image!3xklqp8",
+      "direction": "row"
+    },
+    "second": "3D!18i6zy7",
+    "splitPercentage": 67.20733427362482
+  }
+}
