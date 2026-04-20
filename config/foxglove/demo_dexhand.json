@@ -57,12 +57,21 @@
             "visible": false
           },
           "/bbox_visualization": {
-            "visible": false
+            "visible": true
           },
           "/inference_timing_visualization": {
             "visible": true
           },
           "/soft_obj_bbox_visualization": {
+            "visible": true
+          },
+          "/hand_bbox_visualization": {
+            "visible": false
+          },
+          "/hand_inference_timing_visualization": {
+            "visible": false
+          },
+          "/soft_obj_inference_timing_visualization": {
             "visible": true
           }
         }
@@ -102,7 +111,11 @@
         }
       },
       "transforms": {},
-      "topics": {},
+      "topics": {
+        "/hand_landmark_estimation/hand_landmarks": {
+          "visible": false
+        }
+      },
       "layers": {},
       "publish": {
         "type": "point",
@@ -127,6 +140,9 @@
           },
           "/bbox_visualization": {
             "visible": false
+          },
+          "/hand_inference_timing_visualization": {
+            "visible": true
           }
         }
       },
@@ -433,7 +449,8 @@
     "first": {
       "first": "Image!1buut6t",
       "second": "Image!3xklqp8",
-      "direction": "row"
+      "direction": "row",
+      "splitPercentage": 51.36032779383205
     },
     "second": "3D!18i6zy7",
     "splitPercentage": 67.20733427362482

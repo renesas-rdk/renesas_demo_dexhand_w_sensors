@@ -142,6 +142,7 @@ def launch_setup(context, *args, **kwargs):
                     ("/image_raw", "/hand_camera/image_raw"),
                     ("/bounding_box", "/hand_landmark_estimation/bounding_box"),
                     ("/hand_landmarks", "/hand_landmark_estimation/hand_landmarks"),
+                    ("/inference_timing", "/hand_landmark_estimation/inference_timing"),
                 ],
             ),
             # Soft objects detection (Normal priority for DRP-AI)
@@ -220,17 +221,30 @@ def launch_setup(context, *args, **kwargs):
     nodes.append(foxglove_soft_obj_bbox_publisher_node)
 
     # 4.4 Inference timing overlay for soft objects detection
-    inference_timing_overlay_node = Node(
+    soft_obj_inference_timing_overlay_node = Node(
         package="foxglove_keypoint_publisher",
         executable="inference_timing_overlay_node",
-        name="inference_timing_overlay_node",
+        name="soft_obj_inference_timing_overlay_node",
         remappings=[
             ("/inference_timing", "/yolov8_soft_objects_detection/inference_timing"),
-            ("/inference_timing_visualization", "/inference_timing_visualization"),
+            ("/inference_timing_visualization", "/soft_obj_inference_timing_visualization"),
         ],
         output="screen",
     )
-    nodes.append(inference_timing_overlay_node)
+    nodes.append(soft_obj_inference_timing_overlay_node)
+
+    # 4.5 Inference timing overlay for hand landmark estimation
+    hand_inference_timing_overlay_node = Node(
+        package="foxglove_keypoint_publisher",
+        executable="inference_timing_overlay_node",
+        name="hand_inference_timing_overlay_node",
+        remappings=[
+            ("/inference_timing", "/hand_landmark_estimation/inference_timing"),
+            ("/inference_timing_visualization", "/hand_inference_timing_visualization"),
+        ],
+        output="screen",
+    )
+    nodes.append(hand_inference_timing_overlay_node)
 
     # 5. Foxglove bridge for visualization in Foxglove Studio
     foxglove_bridge_launch = IncludeLaunchDescription(
