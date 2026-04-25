@@ -148,8 +148,8 @@ def launch_setup(context, *args, **kwargs):
             # Soft objects detection (Normal priority for DRP-AI)
             ComposableNode(
                 package="rzv_soft_objects_detection",
-                plugin="rzv_soft_objects_detection::Yolov8OBBObjectDetection",
-                name="yolov8_soft_objects_detection",
+                plugin="rzv_soft_objects_detection::YoloXObjectDetection",
+                name="soft_objects_detection",
                 parameters=[
                     {
                         "model_type": soft_objects_model_type,
@@ -160,8 +160,8 @@ def launch_setup(context, *args, **kwargs):
                 ],
                 remappings=[
                     ("/image_raw", "/soft_objects_camera/image_raw"),
-                    ("/bounding_box", "/yolov8_soft_objects_detection/bounding_box"),
-                    ("/inference_timing", "/yolov8_soft_objects_detection/inference_timing"),
+                    ("/bounding_box", "/soft_objects_detection/bounding_box"),
+                    ("/inference_timing", "/soft_objects_detection/inference_timing"),
                 ],
             ),
         ],
@@ -213,7 +213,7 @@ def launch_setup(context, *args, **kwargs):
         name="foxglove_soft_obj_bbox_publisher",
         parameters=[{"config_file": bbox_config_path}],
         remappings=[
-            ("/keypoint_poses", "/yolov8_soft_objects_detection/bounding_box"),
+            ("/keypoint_poses", "/soft_objects_detection/bounding_box"),
             ("/keypoint_visualization", "/soft_obj_bbox_visualization"),
         ],
         output="screen",
@@ -226,7 +226,7 @@ def launch_setup(context, *args, **kwargs):
         executable="inference_timing_overlay_node",
         name="soft_obj_inference_timing_overlay_node",
         remappings=[
-            ("/inference_timing", "/yolov8_soft_objects_detection/inference_timing"),
+            ("/inference_timing", "/soft_objects_detection/inference_timing"),
             ("/inference_timing_visualization", "/soft_obj_inference_timing_visualization"),
         ],
         output="screen",
@@ -323,7 +323,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "soft_objects_model_type",
-                default_value="yolov8m_obb_soft_objects",
+                default_value="yolox_soft_objects",
                 description="Soft objects detection model type",
             ),
             OpaqueFunction(function=launch_setup),
