@@ -1,5 +1,16 @@
 {
   "configById": {
+    "foxglove-dexhand-panels.Dexterous Hand Console!3x06t3k": {
+      "positions": [
+        0.4,
+        0.5,
+        0.33,
+        0.25,
+        0,
+        1
+      ],
+      "liveMode": true
+    },
     "Plot!hndpos": {
       "foxglovePanelTitle": "Joint Position",
       "paths": [
@@ -147,27 +158,17 @@
       "xAxisVal": "timestamp",
       "sidebarDimension": 240
     },
-    "foxglove-inspire-hand-panels.Inspire Hand Console!upw7lm": {
-      "positions": [
-        0.4,
-        0.5,
-        0.95,
-        0.24,
-        0,
-        0
-      ],
+    "foxglove-dexhand-panels.Dexterous Hand Force!3hnbtcj": {
       "thresholds": [
-        300,
-        1830,
-        1250,
-        300,
-        1460,
-        300
-      ],
-      "liveMode": true,
-      "gripperPosition": 0.037
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
     },
-    "foxglove-inspire-hand-panels.Inspire Tactile Pads!28o2954": {
+    "foxglove-dexhand-panels.Dexterous Hand Tactile Pads!3fm19jd": {
       "fakePads": [
         false,
         false,
@@ -176,6 +177,10 @@
         false,
         false
       ]
+    },
+    "foxglove-dexhand-panels.Dexterous Hand Gripper!1vszldy": {
+      "gripperPosition": 0.014,
+      "liveMode": true
     },
     "3D!5hprbx": {
       "cameraState": {
@@ -295,7 +300,7 @@
       "followTf": "world",
       "synchronize": false
     },
-    "Image!50m0gc": {
+    "Image!3qawqyo": {
       "cameraState": {
         "distance": 20,
         "perspective": true,
@@ -352,6 +357,10 @@
       "activeTabIdx": 0,
       "tabs": [
         {
+          "title": "Hand Joint Control",
+          "layout": "foxglove-dexhand-panels.Dexterous Hand Console!3x06t3k"
+        },
+        {
           "title": "Joint Position",
           "layout": "Plot!hndpos"
         },
@@ -380,21 +389,25 @@
     "direction": "row",
     "first": {
       "direction": "column",
-      "first": "foxglove-inspire-hand-panels.Inspire Hand Console!upw7lm",
-      "second": "foxglove-inspire-hand-panels.Inspire Tactile Pads!28o2954",
-      "splitPercentage": 71.95490952239692
+      "first": "foxglove-dexhand-panels.Dexterous Hand Force!3hnbtcj",
+      "second": {
+        "first": "foxglove-dexhand-panels.Dexterous Hand Tactile Pads!3fm19jd",
+        "second": "foxglove-dexhand-panels.Dexterous Hand Gripper!1vszldy",
+        "direction": "column",
+        "splitPercentage": 68.98908899697645
+      },
+      "splitPercentage": 50.02931405120188
     },
     "second": {
       "direction": "column",
       "first": {
         "first": "3D!5hprbx",
-        "second": "Image!50m0gc",
-        "direction": "row",
-        "splitPercentage": 52.60405039505527
+        "second": "Image!3qawqyo",
+        "direction": "row"
       },
       "second": "Tab!plots",
-      "splitPercentage": 60
+      "splitPercentage": 50.02931405120188
     },
-    "splitPercentage": 43.67396593673966
+    "splitPercentage": 37.164429530201346
   }
 }

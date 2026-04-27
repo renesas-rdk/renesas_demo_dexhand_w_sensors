@@ -138,16 +138,16 @@ extension under `config/foxglove/`:
 |---|---|
 | `dual_cam_dual_model.json` | Layout for the dual-camera AI demo (hand landmarks + soft-object detection + inference timing). |
 | `hand_landmark_gripper_teleop.json` | Layout for the hand-landmark gripper teleop demo (camera + landmarks overlay + Hand Console / Tactile Pads). |
-| `renesasuxsst.foxglove-inspire-hand-panels-1.0.0.foxe` | Companion Foxglove extension. |
+| `renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe` | Companion Foxglove extension. |
 
 ### One-time: install the extension
 
 1. Open Foxglove Studio (Desktop).
 2. *Settings → Extensions → Install from file…*
-3. Pick `config/foxglove/renesasuxsst.foxglove-inspire-hand-panels-1.0.0.foxe`.
+3. Pick `config/foxglove/renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe`.
 4. Restart Foxglove Studio (or reload the panel registry).
 
-The extension registers two panels (*Inspire Hand Console*, *Inspire Tactile
+The extension registers two panels (*Dexterous Hand Console*, *Dexterous Hand Tactile
 Pads*) and two message converters that turn `/dynamic_joint_states` and the
 tactile broadcaster's `names`/`values` pair into name-keyed topics
 `/inspire_hand/joints` and `/tactile_glove/pads`.
