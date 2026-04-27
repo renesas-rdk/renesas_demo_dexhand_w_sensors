@@ -23,7 +23,7 @@
   <exec_depend>foxglove_bridge</exec_depend>
 
   <!-- Robot bringup and hand control -->
-  <exec_depend>inspire_rh56e2_hand_bringup</exec_depend>
+  <exec_depend>inspire_rh56e2_hand_ssc_glove_bringup</exec_depend>
   <exec_depend>arm_hand_control</exec_depend>
 
   <export>
