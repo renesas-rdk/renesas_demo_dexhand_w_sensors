@@ -17,60 +17,33 @@ from launch.actions import (
     DeclareLaunchArgument,
     OpaqueFunction,
 )
-from launch.launch_description_sources import FrontendLaunchDescriptionSource, PythonLaunchDescriptionSource
+from launch.launch_description_sources import FrontendLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
 
 def launch_setup(context, *args, **kwargs):
     """
-    Launch dexterous hand demo with soft object detection using composable nodes.
+    Launch dual-camera AI perception demo using composable nodes.
 
     Both AI nodes (hand landmark estimation + soft objects detection) run in a single
     ComposableNodeContainer with a shared DRP scheduler that serializes DRP-AI access
     with priority-based scheduling (hand tracking = High, object detection = Normal).
     """
-    use_mock_hardware_value = LaunchConfiguration("use_mock_hardware").perform(context)
-    hand_side_value = LaunchConfiguration("hand_side").perform(context)
-    hand_speed_value = LaunchConfiguration("hand_speed").perform(context)
-    serial_port_value = LaunchConfiguration("serial_port")
     landmark_model_type = LaunchConfiguration("landmark_model_type")
     hand_video_device = LaunchConfiguration("hand_video_device")
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
     soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
 
     foxglove_keypoint_pkg_dir = get_package_share_directory("foxglove_keypoint_publisher")
-    rzv_demo_dexhand_w_sensors_dir = get_package_share_directory("rzv_demo_dexhand_w_sensors")
-    hand_config_path = os.path.join(
-        rzv_demo_dexhand_w_sensors_dir, "config/hand/inspire_rh56e2.yaml"
-    )
 
     nodes = []
 
     # Set TVM threads
     nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "2"))
 
-    # 1. Robot bringup
-    inspire_rh56e2_hand_bringup_pkg = get_package_share_directory("inspire_rh56e2_hand_bringup")
-    robot_bringup_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                inspire_rh56e2_hand_bringup_pkg,
-                "launch",
-                "inspire_rh56e2_hand_joint_position_control.launch.py",
-            )
-        ),
-        launch_arguments={
-            "hand_side": hand_side_value,
-            "use_mock_hardware": use_mock_hardware_value,
-            "serial_port": serial_port_value,
-            "hand_speed": hand_speed_value,
-        }.items(),
-    )
-    nodes.append(robot_bringup_launch)
+    # 1. Camera nodes — one per AI node so each gets its own frame stream
 
-    # 2. Camera nodes — one per AI node so each gets its own frame stream
-
-    # 2.1 Camera for hand landmark estimation
+    # 1.1 Camera for hand landmark estimation
     hand_camera_node = Node(
         package="v4l2_camera",
         executable="v4l2_camera_node",
@@ -88,7 +61,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(hand_camera_node)
 
-    # 2.2 Camera for soft objects detection
+    # 1.2 Camera for soft objects detection
     soft_objects_camera_node = Node(
         package="v4l2_camera",
         executable="v4l2_camera_node",
@@ -106,7 +79,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(soft_objects_camera_node)
 
-    # 2.3 Software throttle for soft objects camera (2 Hz to reduce DRP-AI contention)
+    # 1.3 Software throttle for soft objects camera (2 Hz to reduce DRP-AI contention)
     soft_objects_camera_throttle = Node(
         package="topic_tools",
         executable="throttle",
@@ -115,7 +88,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(soft_objects_camera_throttle)
 
-    # 3. Composable node container with both AI nodes
+    # 2. Composable node container with both AI nodes
     #    Both nodes share the same process → shared DrpScheduler singleton
     ai_container = ComposableNodeContainer(
         name="ai_container",
@@ -170,9 +143,9 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(ai_container)
 
-    # 4. Foxglove visualization nodes
+    # 3. Foxglove visualization nodes
 
-    # 4.1 Hand bounding box visualization
+    # 3.1 Hand bounding box visualization
     bbox_config_path = os.path.join(
         foxglove_keypoint_pkg_dir, "config/poses/bounding_box.yaml"
     )
@@ -189,7 +162,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(foxglove_hand_bbox_publisher_node)
 
-    # 4.2 Hand landmarks visualization
+    # 3.2 Hand landmarks visualization
     landmark_config_path = os.path.join(
         foxglove_keypoint_pkg_dir, "config/poses/hand_landmarks.yaml"
     )
@@ -206,7 +179,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(foxglove_hand_landmark_publisher_node)
 
-    # 4.3 Soft objects bounding box visualization
+    # 3.3 Soft objects bounding box visualization
     foxglove_soft_obj_bbox_publisher_node = Node(
         package="foxglove_keypoint_publisher",
         executable="foxglove_keypoint_publisher_node",
@@ -220,7 +193,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(foxglove_soft_obj_bbox_publisher_node)
 
-    # 4.4 Inference timing overlay for soft objects detection
+    # 3.4 Inference timing overlay for soft objects detection
     soft_obj_inference_timing_overlay_node = Node(
         package="foxglove_keypoint_publisher",
         executable="inference_timing_overlay_node",
@@ -233,7 +206,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(soft_obj_inference_timing_overlay_node)
 
-    # 4.5 Inference timing overlay for hand landmark estimation
+    # 3.5 Inference timing overlay for hand landmark estimation
     hand_inference_timing_overlay_node = Node(
         package="foxglove_keypoint_publisher",
         executable="inference_timing_overlay_node",
@@ -246,7 +219,7 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(hand_inference_timing_overlay_node)
 
-    # 5. Foxglove bridge for visualization in Foxglove Studio
+    # 4. Foxglove bridge for visualization in Foxglove Studio
     foxglove_bridge_launch = IncludeLaunchDescription(
         FrontendLaunchDescriptionSource(
             os.path.join(
@@ -258,54 +231,12 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(foxglove_bridge_launch)
 
-    # 6. Hand landmark interpreter
-    # SUBSCRIBES: /hand_landmark_estimation/hand_landmarks
-    # PUBLISHES:  /inspire_rh56e2_hand_joint_position_controller/commands
-    hand_landmark_interpreter_node = Node(
-        package="arm_hand_control",
-        executable="hand_landmark_interpreter",
-        name="hand_landmark_interpreter",
-        output="screen",
-        parameters=[
-            {"config_file": hand_config_path},
-            {"curl_smooth_factor": 0.8},
-        ],
-        remappings=[
-            ("/hand_landmarks", "/hand_landmark_estimation/hand_landmarks"),
-            (
-                "/position_controller_command",
-                "/inspire_rh56e2_hand_joint_position_controller/commands",
-            ),
-        ],
-    )
-    nodes.append(hand_landmark_interpreter_node)
-
     return nodes
 
 
 def generate_launch_description():
     return LaunchDescription(
         [
-            DeclareLaunchArgument(
-                "use_mock_hardware",
-                default_value="true",
-                description="Use mock hardware for testing",
-            ),
-            DeclareLaunchArgument(
-                "hand_side",
-                default_value="left",
-                description="Hand side (left or right)",
-            ),
-            DeclareLaunchArgument(
-                "hand_speed",
-                default_value="1000",
-                description="Hand speed parameter",
-            ),
-            DeclareLaunchArgument(
-                "serial_port",
-                default_value="/dev/ttyUSB0",
-                description="Serial port for hand hardware",
-            ),
             DeclareLaunchArgument(
                 "landmark_model_type",
                 default_value="mediapipe_hand_landmark",

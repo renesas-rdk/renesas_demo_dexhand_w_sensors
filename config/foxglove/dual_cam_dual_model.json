@@ -1,0 +1,163 @@
+{
+  "configById": {
+    "Image!1buut6t": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 45,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "transforms": {
+          "visible": true
+        }
+      },
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {
+        "imageTopic": "/soft_objects_camera/image_raw",
+        "annotations": {
+          "/hand_landmark_estimation/landmarks_visualization": {
+            "visible": true
+          },
+          "/hand_landmark_estimation/bbox_visualization": {
+            "visible": false
+          },
+          "/landmarks_visualization": {
+            "visible": false
+          },
+          "/bbox_visualization": {
+            "visible": true
+          },
+          "/inference_timing_visualization": {
+            "visible": true
+          },
+          "/soft_obj_bbox_visualization": {
+            "visible": true
+          },
+          "/hand_bbox_visualization": {
+            "visible": false
+          },
+          "/hand_inference_timing_visualization": {
+            "visible": false
+          },
+          "/soft_obj_inference_timing_visualization": {
+            "visible": true
+          }
+        }
+      },
+      "synchronize": false
+    },
+    "Image!3xklqp8": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 45,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "transforms": {
+          "visible": true
+        }
+      },
+      "transforms": {},
+      "topics": {
+        "/hand_landmark_estimation/hand_landmarks": {
+          "visible": false
+        }
+      },
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {
+        "imageTopic": "/hand_camera/image_raw",
+        "annotations": {
+          "/hand_landmark_estimation/landmarks_visualization": {
+            "visible": true
+          },
+          "/hand_landmark_estimation/bbox_visualization": {
+            "visible": false
+          },
+          "/landmarks_visualization": {
+            "visible": true
+          },
+          "/bbox_visualization": {
+            "visible": false
+          },
+          "/hand_inference_timing_visualization": {
+            "visible": true
+          }
+        }
+      },
+      "synchronize": false
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "first": "Image!1buut6t",
+    "second": "Image!3xklqp8",
+    "direction": "row",
+    "splitPercentage": 51.36032779383205
+  }
+}
