@@ -7,6 +7,30 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(rzv_model_utils_ros2 REQUIRED)
+# rzv_model_utils_ros2 transitively pulls in <opencv2/opencv.hpp> from its
+# public header, so consumers must locate OpenCV themselves.
+find_package(OpenCV REQUIRED COMPONENTS core)
+
+# Object-aware force threshold setter node
+add_executable(object_force_threshold_setter
+  src/object_force_threshold_setter_node.cpp
+)
+ament_target_dependencies(object_force_threshold_setter
+  rclcpp
+  geometry_msgs
+  std_msgs
+  rzv_model_utils_ros2
+)
+target_link_libraries(object_force_threshold_setter ${OpenCV_LIBRARIES})
+target_include_directories(object_force_threshold_setter PRIVATE ${OpenCV_INCLUDE_DIRS})
+
+install(TARGETS object_force_threshold_setter
+  DESTINATION lib/${PROJECT_NAME}
+)
 
 # Install launch files
 install(DIRECTORY

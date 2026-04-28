@@ -11,19 +11,21 @@ into reproducible top-level launch files.
 |---|---|
 | `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
 | `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
+| `object_force_threshold_demo.launch.py` | Object-aware force threshold: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset published to the RH56E2 force-threshold controller. |
 
 ## Dependencies
 
 | Package | Used by |
 |---|---|
-| `rzv_pose_estimation` | both demos |
-| `rzv_soft_objects_detection` | dual-camera demo |
-| `v4l2_camera` | both demos |
-| `topic_tools` | dual-camera demo (2 Hz throttle) |
-| `foxglove_keypoint_publisher` | both demos |
-| `foxglove_bridge` | both demos |
+| `rzv_pose_estimation` | dual-camera, teleop |
+| `rzv_soft_objects_detection` | dual-camera, force-threshold |
+| `rzv_model_utils_ros2` | force-threshold (decodes the YOLOX `PoseArray`) |
+| `v4l2_camera` | all demos |
+| `topic_tools` | dual-camera (2 Hz throttle) |
+| `foxglove_keypoint_publisher` | dual-camera, teleop |
+| `foxglove_bridge` | all demos (via bringup) |
 | `arm_hand_control` | teleop demo (gripper retargeter) |
-| `inspire_rh56e2_hand_ssc_glove_bringup` | teleop demo (hand + glove + gripper-action adapter) |
+| `inspire_rh56e2_hand_ssc_glove_bringup` | teleop, force-threshold (hand + glove + controllers) |
 
 ## Usage
 
@@ -83,6 +85,84 @@ The hand + tactile glove + gripper-action adapter bringup is delegated to
 `inspire_rh56e2_hand_ssc_glove.launch.py`; this launch file only adds the
 perception and retargeting nodes on top.
 
+### Object-aware force threshold demo
+
+Apply a per-finger force-threshold preset to the RH56E2 hand whenever the
+YOLOX soft-object detector reports a new dominant object class. Useful for
+demoing material-aware grasping (e.g. low force on `egg`, moderate force on
+`coke`).
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
+  soft_objects_video_device:=/dev/video0 \
+  use_mock_hardware:=false \
+  hand_serial_port:=/dev/ttyUSB0
+```
+
+Fully mocked (no hand hardware required, only a camera):
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
+  soft_objects_video_device:=/dev/video0 \
+  use_mock_hardware:=true
+```
+
+Pipeline:
+
+```
+USB camera
+  -> rzv_soft_objects_detection (YOLOX, DRP-AI)
+     /soft_objects_detection/bounding_box  (geometry_msgs/PoseArray)
+  -> object_force_threshold_setter        (this package)
+     /inspire_rh56e2_hand_force_threshold_controller/commands
+     (std_msgs/Float64MultiArray, 6 doubles in grams)
+  -> ForwardCommandController -> RH56E2 hardware interface
+```
+
+The setter node uses generic relative topic names (`detections`,
+`force_threshold_commands`) that the launch file remaps to the concrete
+topics above; reuse the node from another launch file by overriding the
+remappings.
+
+Behavior:
+
+* Only publishes when the dominant detected class **changes** ("last-class
+memory" dedup) so the hardware is not hammered when the same object stays
+in frame.
+* Empty detection frames keep the previously applied threshold (no reset).
+* Unknown classes fall back to `default_thresholds`.
+* Optionally publishes `default_thresholds` once at startup
+(`apply_default_on_startup`).
+* Values are clamped to the hardware range `[0, 3000] g` per finger.
+
+Presets live in `config/hand/object_force_thresholds.yaml`. Class keys must
+match the YOLOX `names` map in
+`rzv_soft_objects_detection/config/models/models_config.yaml` and stay short
+(the encoder packs at most ~15 ASCII characters across 4 poses).
+
+Example preset block:
+
+```yaml
+object_force_threshold_setter:
+  ros__parameters:
+    min_confidence: 0.4
+    apply_default_on_startup: true
+    joints:
+      - thumb_proximal_yaw_joint
+      - thumb_proximal_pitch_joint
+      - index_proximal_joint
+      - middle_proximal_joint
+      - ring_proximal_joint
+      - pinky_proximal_joint
+    default_thresholds:
+      thumb_proximal_yaw_joint: 1000.0
+      # ... per-joint defaults
+    object_thresholds:
+      egg:
+        thumb_proximal_yaw_joint: 300.0
+        # ... per-joint values for this class
+```
+
 ## Launch arguments
 
 ### `dual_camera_dual_model_demo.launch.py`
@@ -123,6 +203,32 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
 | `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove |
 | `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
+
+### `object_force_threshold_demo.launch.py`
+
+Perception:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `soft_objects_model_type` | `yolox_soft_objects` | Soft-objects detection model type |
+| `soft_objects_video_device` | `/dev/video0` | Video device for the soft-objects detection camera |
+
+Force-threshold setter:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `force_threshold_config` | `config/hand/object_force_thresholds.yaml` (in this package's share dir) | YAML file with per-object force-threshold presets |
+
+Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py`):
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
+| `hand_use_mock_hardware` | _(empty)_ | Per-component override for the hand |
+| `glove_use_mock_hardware` | `true` | Glove is unused by this demo and defaults to mock |
+| `hand_side` | `left` | `left` or `right` |
+| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
+| `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove (unused) |
 
 ## Foxglove visualization
 

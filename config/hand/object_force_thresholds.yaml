@@ -1,0 +1,57 @@
+# *********************************************************************************************************************
+# Copyright [2026] Renesas Electronics Corporation and/or its licensors. All Rights Reserved.
+#
+# Per-object force threshold presets for the Inspire RH56E2 dexterous hand.
+#
+# Loaded by the `object_force_threshold_setter` node. The node looks up the
+# detected YOLOX class name and publishes a Float64MultiArray ordered to
+# match the `joints` list to the
+# `inspire_rh56e2_hand_force_threshold_controller`'s /commands topic.
+#
+# Notes:
+#   * Values are in grams. Hardware clamps to [0, 3000] g per finger.
+#   * Class keys must match the YOLOX `names` map in
+#     rzv_soft_objects_detection/config/models/models_config.yaml.
+#   * Class names are reconstructed from the encoded PoseArray and limited
+#     to ~12 characters; keep YAML keys short.
+#   * Joints not listed under a class fall back to `default_thresholds`.
+# *********************************************************************************************************************
+
+object_force_threshold_setter:
+  ros__parameters:
+    min_confidence: 0.4
+    apply_default_on_startup: true
+
+    joints:
+      - thumb_proximal_yaw_joint
+      - thumb_proximal_pitch_joint
+      - index_proximal_joint
+      - middle_proximal_joint
+      - ring_proximal_joint
+      - pinky_proximal_joint
+
+    # Used at startup and whenever a detected class has no preset entry.
+    default_thresholds:
+      thumb_proximal_yaw_joint: 200.0
+      thumb_proximal_pitch_joint: 200.0
+      index_proximal_joint: 200.0
+      middle_proximal_joint: 200.0
+      ring_proximal_joint: 200.0
+      pinky_proximal_joint: 200.0
+
+    object_thresholds:
+      egg:
+        thumb_proximal_yaw_joint: 300.0
+        thumb_proximal_pitch_joint: 300.0
+        index_proximal_joint: 250.0
+        middle_proximal_joint: 250.0
+        ring_proximal_joint: 200.0
+        pinky_proximal_joint: 200.0
+
+      coke:
+        thumb_proximal_yaw_joint: 500.0
+        thumb_proximal_pitch_joint: 500.0
+        index_proximal_joint: 450.0
+        middle_proximal_joint: 450.0
+        ring_proximal_joint: 300.0
+        pinky_proximal_joint: 200.0

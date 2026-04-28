@@ -9,6 +9,12 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <!-- Object-aware force threshold setter node -->
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>rzv_model_utils_ros2</depend>
+
   <!-- Composable AI nodes -->
   <exec_depend>rclcpp_components</exec_depend>
   <exec_depend>rzv_pose_estimation</exec_depend>
