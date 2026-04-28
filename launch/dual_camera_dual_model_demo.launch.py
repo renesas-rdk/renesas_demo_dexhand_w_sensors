@@ -5,6 +5,23 @@
 # and/or its licensors ("Renesas") and subject to statutory and contractual protections.
 # *********************************************************************************************************************
 
+"""
+Dual-camera, dual-model AI perception demo for the Inspire RH56E2 dexterous hand setup.
+
+Pipeline:
+    USB camera (hand)        -> hand_landmark_estimation   (rzv_pose_estimation, DRP-AI, High priority)
+    USB camera (objects, 2 Hz throttle)
+                             -> soft_objects_detection     (rzv_soft_objects_detection, DRP-AI, Normal priority)
+    Both nodes share a single ComposableNodeContainer so they share the in-process DrpScheduler singleton, which
+    serializes DRP-AI access with priority-based scheduling.
+
+Outputs are visualized via foxglove_keypoint_publisher overlays (bounding boxes, hand landmarks, inference-timing
+overlays) and exposed through foxglove_bridge.
+
+This launch file does not bring up the hand or the tactile glove — it is a perception-only stack. Compose it with
+inspire_rh56e2_hand_ssc_glove.launch.py if you need control as well.
+"""
+
 import os
 
 from ament_index_python.packages import get_package_share_directory

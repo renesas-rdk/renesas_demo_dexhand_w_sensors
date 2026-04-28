@@ -15,9 +15,8 @@ Pipeline:
       -> hand_gripper_action_adapter      (dexhand_utils, from bringup)
       -> inspire_rh56e2_hand_joint_position_controller
 
-Hand + tactile glove + gripper-action adapter bringup is delegated to
-inspire_rh56e2_hand_ssc_glove.launch.py; this file only adds perception
-and retargeting on top.
+Hand + tactile glove + gripper-action adapter bringup is delegated to inspire_rh56e2_hand_ssc_glove.launch.py; this
+file only adds perception and retargeting on top.
 """
 
 import os

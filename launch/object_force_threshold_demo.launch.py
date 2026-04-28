@@ -15,10 +15,9 @@ Pipeline:
       -> /inspire_rh56e2_hand_force_threshold_controller/commands
       -> inspire_rh56e2_hand ros2_control hardware interface
 
-This launch file only includes the nodes strictly required for the
-force-threshold-by-detection demo. Hand bringup (controller_manager,
-robot_state_publisher, force_threshold_controller, foxglove_bridge, ...)
-is delegated to inspire_rh56e2_hand_ssc_glove.launch.py.
+This launch file only includes the nodes strictly required for the force-threshold-by-detection demo. Hand bringup
+(controller_manager, robot_state_publisher, force_threshold_controller, foxglove_bridge, ...) is delegated to
+inspire_rh56e2_hand_ssc_glove.launch.py.
 """
 
 import os
