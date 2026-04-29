@@ -31,6 +31,7 @@
   <!-- Robot bringup and hand control -->
   <exec_depend>inspire_rh56e2_hand_ssc_glove_bringup</exec_depend>
   <exec_depend>arm_hand_control</exec_depend>
+  <exec_depend>human_touch_gestures</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

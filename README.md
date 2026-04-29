@@ -12,6 +12,7 @@ into reproducible top-level launch files.
 | `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
 | `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
 | `object_force_threshold_demo.launch.py` | Object-aware force threshold: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset published to the RH56E2 force-threshold controller. |
+| `human_touch_gestures_demo.launch.py` | Human-touch gestures: SSC tactile glove -> `human_touch_gestures` detector -> `/tactile_gestures/event` (long-press, pinch hold, wrap hold, double-tap palm, ...). |
 
 ## Dependencies
 
@@ -25,7 +26,8 @@ into reproducible top-level launch files.
 | `foxglove_keypoint_publisher` | dual-camera, teleop |
 | `foxglove_bridge` | all demos (via bringup) |
 | `arm_hand_control` | teleop demo (gripper retargeter) |
-| `inspire_rh56e2_hand_ssc_glove_bringup` | teleop, force-threshold (hand + glove + controllers) |
+| `inspire_rh56e2_hand_ssc_glove_bringup` | teleop, force-threshold, gestures (hand + glove + controllers) |
+| `human_touch_gestures` | gestures demo (contact-only HRI gesture detector) |
 
 ## Usage
 
@@ -163,6 +165,67 @@ object_force_threshold_setter:
         # ... per-joint values for this class
 ```
 
+### Human-touch gestures demo
+
+Detect contact-only HRI gestures from the SSC tactile glove (long-press,
+pinch hold, wrap hold, double-tap palm, ...) and publish them as
+`human_touch_gestures/GestureEvent` messages on `/tactile_gestures/event`.
+Useful as a wake / mode-switch input for higher-level demos.
+
+Real glove (the demo is meaningless without live tactile data), mocked hand:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
+  glove_use_mock_hardware:=false \
+  glove_serial_port:=/dev/ttyUSB1
+```
+
+Fully mocked (no glove or hand hardware required — drive contact bits via
+`/fake_tactile_glove_contact`, or click pads in the *Dexterous Hand Tactile
+Pads* Foxglove panel):
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
+  use_mock_hardware:=true
+```
+
+Watch the gesture stream:
+
+```bash
+ros2 topic echo /tactile_gestures/event
+```
+
+Drive fake contact bits (order is `[thumb, index, middle, ring, pinky, palm]`):
+
+```bash
+# Palm long-press (Tier-1 wake): hold >0.6 s -> STARTED, release -> ENDED.
+ros2 topic pub --rate 50 /fake_tactile_glove_contact std_msgs/Float64MultiArray \
+  "{data: [0,0,0,0,0,1]}"
+# Ctrl-C, then release:
+ros2 topic pub --once /fake_tactile_glove_contact std_msgs/Float64MultiArray \
+  "{data: [0,0,0,0,0,0]}"
+```
+
+Pipeline:
+
+```
+SSC tactile glove
+  -> ssc_tactile_glove_ros2_control hardware interface
+  -> tactile_glove_state_broadcaster
+     /tactile_glove_state_broadcaster/{names,values}
+  -> human_touch_gestures_node
+     /tactile_gestures/event   (human_touch_gestures/GestureEvent)
+```
+
+The hand + tactile glove bringup is delegated to
+`inspire_rh56e2_hand_ssc_glove.launch.py`; this launch file only adds the
+gesture detector on top. The detector is parameterised with
+`key_prefix: "glove_pad_"` and `key_suffix: "/contact"` to match the
+broadcaster keys produced by the assembled bringup (xacro `prefix=glove_`).
+
+See the `human_touch_gestures` package README for the full gesture catalogue,
+tier definitions, and tap-cadence configuration.
+
 ## Launch arguments
 
 ### `dual_camera_dual_model_demo.launch.py`
@@ -229,6 +292,26 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
 | `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove (unused) |
+
+### `human_touch_gestures_demo.launch.py`
+
+Gesture detector:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `gesture_config_file` | `human_touch_gestures/config/gesture_definitions.yaml` (in that package's share dir) | YAML overrides for per-rule `enabled`/`dwell_seconds`. |
+| `event_topic` | `/tactile_gestures/event` | Output topic for `human_touch_gestures/GestureEvent` messages. |
+
+Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py`):
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
+| `hand_use_mock_hardware` | `true` | Hand is not driven by this demo and defaults to mock |
+| `glove_use_mock_hardware` | `true` | Set to `false` to use the real SSC glove (recommended) |
+| `hand_side` | `left` | `left` or `right` |
+| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand (unused when mocked) |
+| `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove |
 
 ## Foxglove visualization
 
