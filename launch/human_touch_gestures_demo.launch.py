@@ -78,6 +78,7 @@ from launch.actions import (
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def launch_setup(context, *args, **kwargs):
@@ -122,6 +123,9 @@ def launch_setup(context, *args, **kwargs):
                 # "glove_pad_<name>/contact" — both for the real and the fake broadcaster.
                 "key_prefix": "glove_pad_",
                 "key_suffix": "/contact",
+                "feedback_enabled": ParameterValue(
+                    LaunchConfiguration("feedback_enabled"), value_type=bool
+                ),
             }
         ],
     )
@@ -148,6 +152,14 @@ def generate_launch_description():
                 "event_topic",
                 default_value="/tactile_gestures/event",
                 description="Output topic for human_touch_gestures/GestureEvent messages.",
+            ),
+            DeclareLaunchArgument(
+                "feedback_enabled",
+                default_value="true",
+                description="Enable hand-motion feedback: every detected gesture plays a "
+                            "short configurable finger motion on the Inspire RH56E2 hand. "
+                            "Set to 'false' to suppress motion feedback while keeping "
+                            "gesture detection active.",
             ),
             # --- Hand + glove bringup pass-through ---
             DeclareLaunchArgument(
