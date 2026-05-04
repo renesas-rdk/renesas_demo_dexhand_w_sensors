@@ -1,0 +1,41 @@
+# fluentbit_ros_bridge — telemetry contract for rzv_demo_dexhand_w_sensors
+#
+# Tracks the per-stage inference latency of the soft-objects detector
+# (YOLOv8-OBB / YOLOX) so it can be plotted in Torizon Cloud or any
+# fluent-bit downstream.
+#
+# Source topic: /soft_objects_detection/inference_timing
+# Type:         diagnostic_msgs/msg/DiagnosticStatus
+# Layout (set by rzv_model::UtilsROS::encode_inference_timing_diagnostic):
+#   values[0].key = "Preprocess Time (ms)",  value = stringified float
+#   values[1].key = "Inference Time (ms)",   value = stringified float
+#   values[2].key = "Postprocess Time (ms)", value = stringified float
+#
+# DiagnosticStatus stores numeric telemetry as strings, but the bridge's
+# `mean` mode parses numeric strings via std::stod, so the three timings
+# are properly averaged over each window. Non-parseable values would
+# fall back to last-value behavior.
+
+sinks:
+  - name: dexhand_w_sensors_inference
+    path: /var/log/r365/dexhand_w_sensors_inference.jsonl
+    rotate_mb: 10
+    topics:
+      - topic: /soft_objects_detection/inference_timing
+        type: diagnostic_msgs/msg/DiagnosticStatus
+        # Publisher (rzv_soft_objects_detection) advertises BEST_EFFORT; a
+        # Reliable subscriber would not match it, so messages would never
+        # reach the bridge and the sink file would stay empty.
+        qos: { reliability: best_effort, depth: 10 }
+        # Detector publishes at the camera frame rate (~30 Hz). Average
+        # over each 10 s window — Torizon Cloud's documented minimum
+        # ingest interval — so latency spikes show up as window means
+        # rather than aliased single-frame samples.
+        rate_limit: { mode: mean, hz: 0.1 }
+        fields:
+          preprocess_time_per_frame:  values[0].value
+          inference_time_per_frame:   values[1].value
+          postprocess_time_per_frame: values[2].value
+        constants:
+          source: rzv_demo_dexhand_w_sensors
+          stage:  soft_objects_detection
