@@ -45,7 +45,7 @@
         "poseEstimateThetaDeviation": 0.26179939
       },
       "imageMode": {
-        "imageTopic": "/soft_objects_camera/image_raw",
+        "imageTopic": "/soft_objects_camera/image_raw_debug",
         "annotations": {
           "/hand_landmark_estimation/landmarks_visualization": {
             "visible": true
@@ -127,7 +127,7 @@
         "poseEstimateThetaDeviation": 0.26179939
       },
       "imageMode": {
-        "imageTopic": "/hand_camera/image_raw",
+        "imageTopic": "/hand_camera/image_raw_debug",
         "annotations": {
           "/hand_landmark_estimation/landmarks_visualization": {
             "visible": true
