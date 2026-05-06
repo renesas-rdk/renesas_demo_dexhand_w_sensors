@@ -22,6 +22,7 @@ This launch file does not bring up the hand or the tactile glove — it is a per
 inspire_rh56e2_hand_ssc_glove.launch.py if you need control as well.
 """
 
+import ast
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -29,13 +30,27 @@ from launch import LaunchDescription
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
 from launch.actions import (
-    IncludeLaunchDescription,
     SetEnvironmentVariable,
     DeclareLaunchArgument,
     OpaqueFunction,
 )
-from launch.launch_description_sources import FrontendLaunchDescriptionSource
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
+from launch_ros.parameter_descriptions import ParameterValue
+
+
+def _parse_string_list(value):
+    if not value:
+        return []
+    try:
+        parsed = ast.literal_eval(value)
+    except (SyntaxError, ValueError):
+        return [value]
+    if isinstance(parsed, str):
+        return [parsed]
+    if isinstance(parsed, (list, tuple)) and all(isinstance(item, str) for item in parsed):
+        return list(parsed)
+    raise ValueError("Expected a string or list of strings.")
 
 
 def launch_setup(context, *args, **kwargs):
@@ -50,6 +65,15 @@ def launch_setup(context, *args, **kwargs):
     hand_video_device = LaunchConfiguration("hand_video_device")
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
     soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
+    camera_image_qos_reliability = LaunchConfiguration("camera_image_qos_reliability").perform(context)
+    soft_objects_camera_ai_fps = LaunchConfiguration("soft_objects_camera_ai_fps")
+    hand_camera_debug_fps = LaunchConfiguration("hand_camera_debug_fps")
+    soft_objects_camera_debug_fps = LaunchConfiguration("soft_objects_camera_debug_fps")
+    run_foxglove_bridge_on_target = LaunchConfiguration("run_foxglove_bridge_on_target")
+    foxglove_bridge_port = LaunchConfiguration("foxglove_bridge_port")
+    foxglove_best_effort_qos_topic_whitelist = _parse_string_list(
+        LaunchConfiguration("foxglove_best_effort_qos_topic_whitelist").perform(context)
+    )
 
     foxglove_keypoint_pkg_dir = get_package_share_directory("foxglove_keypoint_publisher")
 
@@ -57,6 +81,24 @@ def launch_setup(context, *args, **kwargs):
 
     # Set TVM threads
     nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "2"))
+
+    def make_image_throttle_node(name, input_topic, fps, output_topic):
+        return Node(
+            package="rzv_demo_dexhand_w_sensors",
+            executable="image_throttle_node",
+            name=name,
+            parameters=[
+                {
+                    "input_topic": input_topic,
+                    "output_topic": output_topic,
+                    "fps": ParameterValue(fps, value_type=float),
+                    "qos_depth": 1,
+                    "input_qos_reliability": camera_image_qos_reliability,
+                    "output_qos_reliability": camera_image_qos_reliability,
+                }
+            ],
+        )
+
 
     # 1. Camera nodes — one per AI node so each gets its own frame stream
 
@@ -70,6 +112,9 @@ def launch_setup(context, *args, **kwargs):
                 "video_device": hand_video_device,
                 "output_encoding": "yuv422_yuy2",
                 "image_size": [640, 480],
+                "qos_overrides./hand_camera/image_raw.publisher.reliability": camera_image_qos_reliability,
+                "qos_overrides./hand_camera/image_raw.publisher.history": "keep_last",
+                "qos_overrides./hand_camera/image_raw.publisher.depth": 1,
             }
         ],
         remappings=[
@@ -88,6 +133,9 @@ def launch_setup(context, *args, **kwargs):
                 "video_device": soft_objects_video_device,
                 "output_encoding": "yuv422_yuy2",
                 "image_size": [640, 480],
+                "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.reliability": camera_image_qos_reliability,
+                "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.history": "keep_last",
+                "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.depth": 1,
             }
         ],
         remappings=[
@@ -97,13 +145,31 @@ def launch_setup(context, *args, **kwargs):
     nodes.append(soft_objects_camera_node)
 
     # 1.3 Software throttle for soft objects camera (2 Hz to reduce DRP-AI contention)
-    soft_objects_camera_throttle = Node(
-        package="topic_tools",
-        executable="throttle",
+    soft_objects_camera_throttle = make_image_throttle_node(
         name="soft_objects_camera_throttle",
-        arguments=["messages", "/soft_objects_camera/image_raw_full_rate", "2.0", "/soft_objects_camera/image_raw"],
+        input_topic="/soft_objects_camera/image_raw_full_rate",
+        fps=soft_objects_camera_ai_fps,
+        output_topic="/soft_objects_camera/image_raw",
     )
     nodes.append(soft_objects_camera_throttle)
+
+    # 1.4 Foxglove debug image streams. AI keeps using the full configured camera
+    # feeds above; only the debug-view topics are throttled.
+    hand_camera_debug_throttle = make_image_throttle_node(
+        name="hand_camera_debug_throttle",
+        input_topic="/hand_camera/image_raw",
+        fps=hand_camera_debug_fps,
+        output_topic="/hand_camera/image_raw_debug",
+    )
+    nodes.append(hand_camera_debug_throttle)
+
+    soft_objects_camera_debug_throttle = make_image_throttle_node(
+        name="soft_objects_camera_debug_throttle",
+        input_topic="/soft_objects_camera/image_raw_full_rate",
+        fps=soft_objects_camera_debug_fps,
+        output_topic="/soft_objects_camera/image_raw_debug",
+    )
+    nodes.append(soft_objects_camera_debug_throttle)
 
     # 2. Composable node container with both AI nodes
     #    Both nodes share the same process → shared DrpScheduler singleton
@@ -126,6 +192,7 @@ def launch_setup(context, *args, **kwargs):
                         "smoothing_factor": 0.6,
                         "bbox_expansion_scale": 1.5,
                         "bbox_size_threshold": 32,
+                        "image_qos_reliability": "best_effort",
                     }
                 ],
                 remappings=[
@@ -146,6 +213,7 @@ def launch_setup(context, *args, **kwargs):
                         "processing_queue_size": 1,
                         "confidence_threshold": 0.7,
                         "iou_threshold": 0.45,
+                        "image_qos_reliability": "best_effort",
                     }
                 ],
                 remappings=[
@@ -237,16 +305,23 @@ def launch_setup(context, *args, **kwargs):
     nodes.append(hand_inference_timing_overlay_node)
 
     # 4. Foxglove bridge for visualization in Foxglove Studio
-    foxglove_bridge_launch = IncludeLaunchDescription(
-        FrontendLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory("foxglove_bridge"),
-                "launch",
-                "foxglove_bridge_launch.xml",
-            )
-        )
+    foxglove_bridge_node = Node(
+        package="foxglove_bridge",
+        executable="foxglove_bridge",
+        name="foxglove_bridge",
+        output="screen",
+        condition=IfCondition(run_foxglove_bridge_on_target),
+        parameters=[
+            {
+                "port": ParameterValue(foxglove_bridge_port, value_type=int),
+                "capabilities": ["connectionGraph", "assets"],
+                "best_effort_qos_topic_whitelist": foxglove_best_effort_qos_topic_whitelist,
+                "min_qos_depth": 1,
+                "max_qos_depth": 1,
+            }
+        ],
     )
-    nodes.append(foxglove_bridge_launch)
+    nodes.append(foxglove_bridge_node)
 
     return nodes
 
@@ -273,6 +348,41 @@ def generate_launch_description():
                 "soft_objects_model_type",
                 default_value="yolox_soft_objects",
                 description="Soft objects detection model type",
+            ),
+            DeclareLaunchArgument(
+                "camera_image_qos_reliability",
+                default_value="best_effort",
+                description="QoS reliability for v4l2_camera image publishers: best_effort or reliable.",
+            ),
+            DeclareLaunchArgument(
+                "soft_objects_camera_ai_fps",
+                default_value="2.0",
+                description="Throttle rate for /soft_objects_camera/image_raw used by soft object detection.",
+            ),
+            DeclareLaunchArgument(
+                "hand_camera_debug_fps",
+                default_value="10.0",
+                description="Foxglove debug throttle rate for /hand_camera/image_raw_debug.",
+            ),
+            DeclareLaunchArgument(
+                "soft_objects_camera_debug_fps",
+                default_value="10.0",
+                description="Foxglove debug throttle rate for /soft_objects_camera/image_raw_debug.",
+            ),
+            DeclareLaunchArgument(
+                "run_foxglove_bridge_on_target",
+                default_value="true",
+                description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_bridge_port",
+                default_value="8765",
+                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_best_effort_qos_topic_whitelist",
+                default_value='[".*image_raw.*"]',
+                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

@@ -34,6 +34,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 SOFT_OBJECTS_BBOX_TOPIC = "/soft_objects_detection/bounding_box"
@@ -42,6 +43,7 @@ SOFT_OBJECTS_BBOX_TOPIC = "/soft_objects_detection/bounding_box"
 def launch_setup(context, *args, **kwargs):
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
     soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
+    soft_objects_camera_debug_fps = LaunchConfiguration("soft_objects_camera_debug_fps")
     force_threshold_config = LaunchConfiguration("force_threshold_config").perform(context)
 
     nodes = []
@@ -59,6 +61,11 @@ def launch_setup(context, *args, **kwargs):
             "hand_side": LaunchConfiguration("hand_side"),
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
             "glove_serial_port": LaunchConfiguration("glove_serial_port"),
+            "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
+            "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
+            "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
+                "foxglove_best_effort_qos_topic_whitelist"
+            ),
         }.items(),
     )
     nodes.append(hand_glove_bringup)
@@ -76,6 +83,9 @@ def launch_setup(context, *args, **kwargs):
                 "video_device": soft_objects_video_device,
                 "output_encoding": "yuv422_yuy2",
                 "image_size": [640, 480],
+                "qos_overrides./soft_objects_camera/image_raw.publisher.reliability": "best_effort",
+                "qos_overrides./soft_objects_camera/image_raw.publisher.history": "keep_last",
+                "qos_overrides./soft_objects_camera/image_raw.publisher.depth": 1,
             }
         ],
         remappings=[
@@ -83,6 +93,23 @@ def launch_setup(context, *args, **kwargs):
         ],
     )
     nodes.append(soft_objects_camera_node)
+
+    soft_objects_camera_debug_throttle = Node(
+        package="rzv_demo_dexhand_w_sensors",
+        executable="image_throttle_node",
+        name="soft_objects_camera_debug_throttle",
+        parameters=[
+            {
+                "input_topic": "/soft_objects_camera/image_raw",
+                "output_topic": "/soft_objects_camera/image_raw_debug",
+                "fps": ParameterValue(soft_objects_camera_debug_fps, value_type=float),
+                "qos_depth": 1,
+                "input_qos_reliability": "best_effort",
+                "output_qos_reliability": "best_effort",
+            }
+        ],
+    )
+    nodes.append(soft_objects_camera_debug_throttle)
 
     # 3. YOLOX soft-objects detection in a composable container.
     ai_container = ComposableNodeContainer(
@@ -101,6 +128,7 @@ def launch_setup(context, *args, **kwargs):
                         "processing_queue_size": 1,
                         "confidence_threshold": 0.7,
                         "iou_threshold": 0.45,
+                        "image_qos_reliability": "best_effort",
                     }
                 ],
                 remappings=[
@@ -187,6 +215,11 @@ def generate_launch_description():
                 default_value="/dev/video0",
                 description="Video device for the soft-objects detection camera",
             ),
+            DeclareLaunchArgument(
+                "soft_objects_camera_debug_fps",
+                default_value="10.0",
+                description="Foxglove debug throttle rate for /soft_objects_camera/image_raw_debug.",
+            ),
             # --- Object-aware force threshold ---
             DeclareLaunchArgument(
                 "force_threshold_config",
@@ -225,6 +258,21 @@ def generate_launch_description():
                 "glove_serial_port",
                 default_value="/dev/ttyUSB1",
                 description="Serial port for the SSC tactile glove board (unused in demo).",
+            ),
+            DeclareLaunchArgument(
+                "run_foxglove_bridge_on_target",
+                default_value="true",
+                description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_bridge_port",
+                default_value="8765",
+                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_best_effort_qos_topic_whitelist",
+                default_value='[".*image_raw.*"]',
+                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

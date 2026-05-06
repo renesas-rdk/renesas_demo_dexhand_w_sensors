@@ -33,6 +33,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 # Topic that the hand_gripper_action_adapter (started inside the bringup)
@@ -46,6 +47,7 @@ HAND_LANDMARKS_TOPIC = "/hand_landmark_estimation/hand_landmarks"
 def launch_setup(context, *args, **kwargs):
     landmark_model_type = LaunchConfiguration("landmark_model_type")
     hand_video_device = LaunchConfiguration("hand_video_device")
+    hand_camera_debug_fps = LaunchConfiguration("hand_camera_debug_fps")
 
     nodes = []
 
@@ -66,6 +68,11 @@ def launch_setup(context, *args, **kwargs):
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
             "glove_serial_port": LaunchConfiguration("glove_serial_port"),
             "gripper_mapping": LaunchConfiguration("gripper_mapping"),
+            "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
+            "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
+            "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
+                "foxglove_best_effort_qos_topic_whitelist"
+            ),
         }.items(),
     )
     nodes.append(hand_glove_bringup)
@@ -83,6 +90,9 @@ def launch_setup(context, *args, **kwargs):
                 "video_device": hand_video_device,
                 "output_encoding": "yuv422_yuy2",
                 "image_size": [640, 480],
+                "qos_overrides./hand_camera/image_raw.publisher.reliability": "best_effort",
+                "qos_overrides./hand_camera/image_raw.publisher.history": "keep_last",
+                "qos_overrides./hand_camera/image_raw.publisher.depth": 1,
             }
         ],
         remappings=[
@@ -90,6 +100,23 @@ def launch_setup(context, *args, **kwargs):
         ],
     )
     nodes.append(hand_camera_node)
+
+    hand_camera_debug_throttle = Node(
+        package="rzv_demo_dexhand_w_sensors",
+        executable="image_throttle_node",
+        name="hand_camera_debug_throttle",
+        parameters=[
+            {
+                "input_topic": "/hand_camera/image_raw",
+                "output_topic": "/hand_camera/image_raw_debug",
+                "fps": ParameterValue(hand_camera_debug_fps, value_type=float),
+                "qos_depth": 1,
+                "input_qos_reliability": "best_effort",
+                "output_qos_reliability": "best_effort",
+            }
+        ],
+    )
+    nodes.append(hand_camera_debug_throttle)
 
     # 3. DRP-AI hand landmark estimation in a composable container
     ai_container = ComposableNodeContainer(
@@ -110,6 +137,7 @@ def launch_setup(context, *args, **kwargs):
                         "smoothing_factor": 0.6,
                         "bbox_expansion_scale": 1.5,
                         "bbox_size_threshold": 32,
+                        "image_qos_reliability": "best_effort",
                     }
                 ],
                 remappings=[
@@ -214,6 +242,11 @@ def generate_launch_description():
                 default_value="/dev/video0",
                 description="Video device for the hand-landmark camera",
             ),
+            DeclareLaunchArgument(
+                "hand_camera_debug_fps",
+                default_value="10.0",
+                description="Foxglove debug throttle rate for /hand_camera/image_raw_debug.",
+            ),
             # --- Retargeter ---
             DeclareLaunchArgument(
                 "gripper_max_width",
@@ -272,6 +305,21 @@ def generate_launch_description():
                 "gripper_mapping",
                 default_value="rh56e2_gripper_joint_mapping_3finger.yaml",
                 description="Gripper-to-joint mapping YAML resolved from dexhand_utils/config.",
+            ),
+            DeclareLaunchArgument(
+                "run_foxglove_bridge_on_target",
+                default_value="true",
+                description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_bridge_port",
+                default_value="8765",
+                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_best_effort_qos_topic_whitelist",
+                default_value='[".*image_raw.*"]',
+                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

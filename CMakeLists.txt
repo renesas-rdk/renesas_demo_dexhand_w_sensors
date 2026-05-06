@@ -10,7 +10,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(rzv_model_utils_ros2 REQUIRED)
+find_package(v4l2_camera 0.8.1 EXACT REQUIRED)
 # rzv_model_utils_ros2 transitively pulls in <opencv2/opencv.hpp> from its
 # public header, so consumers must locate OpenCV themselves.
 find_package(OpenCV REQUIRED COMPONENTS core)
@@ -29,6 +31,19 @@ target_link_libraries(object_force_threshold_setter ${OpenCV_LIBRARIES})
 target_include_directories(object_force_threshold_setter PRIVATE ${OpenCV_INCLUDE_DIRS})
 
 install(TARGETS object_force_threshold_setter
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+# Lightweight image throttle with explicit image QoS.
+add_executable(image_throttle_node
+  src/image_throttle_node.cpp
+)
+ament_target_dependencies(image_throttle_node
+  rclcpp
+  sensor_msgs
+)
+
+install(TARGETS image_throttle_node
   DESTINATION lib/${PROJECT_NAME}
 )
 

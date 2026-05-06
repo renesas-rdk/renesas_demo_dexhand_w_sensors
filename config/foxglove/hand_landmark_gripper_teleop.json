@@ -342,7 +342,7 @@
       },
       "synchronize": false,
       "imageMode": {
-        "imageTopic": "/hand_camera/image_raw",
+        "imageTopic": "/hand_camera/image_raw_debug",
         "annotations": {
           "/hand_inference_timing_visualization": {
             "visible": true

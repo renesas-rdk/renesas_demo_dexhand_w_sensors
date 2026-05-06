@@ -13,6 +13,7 @@
   <depend>rclcpp</depend>
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
   <depend>rzv_model_utils_ros2</depend>
 
   <!-- Composable AI nodes -->
@@ -21,8 +22,7 @@
   <exec_depend>rzv_soft_objects_detection</exec_depend>
 
   <!-- Camera -->
-  <exec_depend>v4l2_camera</exec_depend>
-  <exec_depend>topic_tools</exec_depend>
+  <depend version_eq="0.8.1">v4l2_camera</depend>
 
   <!-- Visualization -->
   <exec_depend>foxglove_keypoint_publisher</exec_depend>

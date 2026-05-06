@@ -101,6 +101,11 @@ def launch_setup(context, *args, **kwargs):
             "hand_side": LaunchConfiguration("hand_side"),
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
             "glove_serial_port": LaunchConfiguration("glove_serial_port"),
+            "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
+            "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
+            "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
+                "foxglove_best_effort_qos_topic_whitelist"
+            ),
         }.items(),
     )
     nodes.append(hand_glove_bringup)
@@ -196,6 +201,21 @@ def generate_launch_description():
                 "glove_serial_port",
                 default_value="/dev/ttyUSB1",
                 description="Serial port for the SSC tactile glove board.",
+            ),
+            DeclareLaunchArgument(
+                "run_foxglove_bridge_on_target",
+                default_value="true",
+                description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_bridge_port",
+                default_value="8765",
+                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove_best_effort_qos_topic_whitelist",
+                default_value='[".*image_raw.*"]',
+                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

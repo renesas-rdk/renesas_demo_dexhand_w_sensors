@@ -22,9 +22,8 @@ into reproducible top-level launch files.
 | `rzv_soft_objects_detection` | dual-camera, force-threshold |
 | `rzv_model_utils_ros2` | force-threshold (decodes the YOLOX `PoseArray`) |
 | `v4l2_camera` | all demos |
-| `topic_tools` | dual-camera (2 Hz throttle) |
 | `foxglove_keypoint_publisher` | dual-camera, teleop |
-| `foxglove_bridge` | all demos (via bringup) |
+| `foxglove_bridge` | all demos |
 | `arm_hand_control` | teleop demo (gripper retargeter) |
 | `inspire_rh56e2_hand_ssc_glove_bringup` | teleop, force-threshold, gestures (hand + glove + controllers) |
 | `human_touch_gestures` | gestures demo (contact-only HRI gesture detector) |
@@ -41,8 +40,13 @@ ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
 
 Both AI nodes run inside a single `component_container_mt` and share the
 DRP-AI scheduler singleton. The soft-objects camera is software-throttled to
-2 Hz via `topic_tools throttle` to reduce DRP-AI contention with the
-higher-priority hand-tracking pipeline.
+2 Hz by this package's lightweight image throttle to reduce DRP-AI contention
+with the higher-priority hand-tracking pipeline.
+
+Foxglove image panels use separate throttled debug topics by default:
+`/hand_camera/image_raw_debug` and `/soft_objects_camera/image_raw_debug`.
+Each defaults to 10 fps so debug viewing does not subscribe to the full-rate
+AI camera feeds.
 
 ### Hand-landmark gripper teleop demo
 
@@ -236,6 +240,13 @@ tier definitions, and tap-cadence configuration.
 | `hand_video_device` | `/dev/video0` | Video device for hand landmark camera |
 | `soft_objects_video_device` | `/dev/video2` | Video device for soft objects detection camera |
 | `soft_objects_model_type` | `yolox_soft_objects` | Soft objects detection model type |
+| `camera_image_qos_reliability` | `best_effort` | QoS reliability for `v4l2_camera` image publishers |
+| `soft_objects_camera_ai_fps` | `2.0` | Throttle rate for `/soft_objects_camera/image_raw` used by soft-object detection |
+| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
+| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
+| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
+| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
+| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
 
 ### `hand_landmark_gripper_teleop_demo.launch.py`
 
@@ -245,6 +256,7 @@ Perception:
 |----------|---------|-------------|
 | `landmark_model_type` | `mediapipe_hand_landmark` | Hand landmark model type |
 | `hand_video_device` | `/dev/video0` | Video device for the hand-landmark camera |
+| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
 
 Retargeter (see `arm_hand_control` for calibration):
 
@@ -266,6 +278,9 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
 | `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove |
 | `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
+| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
+| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
+| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
 
 ### `object_force_threshold_demo.launch.py`
 
@@ -275,6 +290,7 @@ Perception:
 |----------|---------|-------------|
 | `soft_objects_model_type` | `yolox_soft_objects` | Soft-objects detection model type |
 | `soft_objects_video_device` | `/dev/video0` | Video device for the soft-objects detection camera |
+| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
 
 Force-threshold setter:
 
@@ -292,6 +308,9 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
 | `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove (unused) |
+| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
+| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
+| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
 
 ### `human_touch_gestures_demo.launch.py`
 
@@ -312,11 +331,58 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand (unused when mocked) |
 | `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove |
+| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
+| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
+| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
 
 ## Foxglove visualization
 
-Both demos start `foxglove_bridge` (single instance, port 8765) for live
-visualization. Connect Foxglove Studio to `ws://<host>:8765` after launching.
+The demos start `foxglove_bridge` on the target by default as a direct node on
+port 8765. Connect Foxglove Studio to `ws://<target-ip>:8765` after launching,
+or pass `run_foxglove_bridge_on_target:=false` if an external PC will run the
+bridge instead.
+
+Foxglove image subscriptions are configured for BEST_EFFORT QoS. By default,
+Foxglove applies BEST_EFFORT to any topic matching `.*image_raw.*`; override
+`foxglove_best_effort_qos_topic_whitelist` with a Python/JSON string list if a
+demo uses different image topic names. Camera publishers, AI image
+subscriptions, and lightweight throttle input/output QoS are configured for
+BEST_EFFORT in these demos. The shipped layouts subscribe to the throttled
+`_debug` image topics; subscribing Foxglove panels to full-rate raw camera
+topics will increase target CPU load.
+
+### Performance mode: external bridge
+
+For lower target CPU load during demos, keep AI and camera nodes on the target
+but run `foxglove_bridge` on another Ubuntu PC. Launch the demo on the target
+with the bridge disabled and keep the Foxglove debug image topics throttled:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
+  hand_video_device:=/dev/video0 \
+  soft_objects_video_device:=/dev/video2 \
+  run_foxglove_bridge_on_target:=false \
+  hand_camera_debug_fps:=10.0 \
+  soft_objects_camera_debug_fps:=10.0
+```
+
+On the external PC, source a ROS 2 environment that can discover the target
+ROS graph, then start the bridge as a direct node:
+
+```bash
+ros2 run foxglove_bridge foxglove_bridge --ros-args \
+  -p port:=8765 \
+  -p capabilities:='["connectionGraph","assets"]' \
+  -p best_effort_qos_topic_whitelist:='[".*image_raw.*"]' \
+  -p min_qos_depth:=1 \
+  -p max_qos_depth:=1
+```
+
+Connect Foxglove Studio to `ws://<external-pc-ip>:8765`. The target still
+publishes `/hand_camera/image_raw_debug` and
+`/soft_objects_camera/image_raw_debug`; lowering `hand_camera_debug_fps` and
+`soft_objects_camera_debug_fps` reduces debug-viewing load without changing the
+640x480 color streams used by AI perception.
 
 ### Layouts and companion extension
 
