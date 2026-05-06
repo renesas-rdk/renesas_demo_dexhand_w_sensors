@@ -55,7 +55,7 @@ ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.
   hand_video_device:=/dev/video0 \
   use_mock_hardware:=false \
   hand_serial_port:=/dev/ttyUSB0 \
-  glove_serial_port:=/dev/ttyUSB1
+  glove_serial_port:=/dev/ttyACM0
 ```
 
 Fully mocked (no hand or glove hardware required, only the camera):
@@ -181,7 +181,7 @@ Real glove (the demo is meaningless without live tactile data), mocked hand:
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
   glove_use_mock_hardware:=false \
-  glove_serial_port:=/dev/ttyUSB1
+  glove_serial_port:=/dev/ttyACM0
 ```
 
 Fully mocked (no glove or hand hardware required — drive contact bits via
@@ -276,7 +276,7 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `glove_use_mock_hardware` | _(empty)_ | Per-component override for the glove |
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove |
+| `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove |
 | `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
@@ -307,7 +307,7 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `glove_use_mock_hardware` | `true` | Glove is unused by this demo and defaults to mock |
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove (unused) |
+| `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove (unused) |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
 | `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
@@ -330,7 +330,7 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `glove_use_mock_hardware` | `true` | Set to `false` to use the real SSC glove (recommended) |
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand (unused when mocked) |
-| `glove_serial_port` | `/dev/ttyUSB1` | Serial port for the SSC tactile glove |
+| `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
 | `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |

@@ -199,7 +199,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "glove_serial_port",
-                default_value="/dev/ttyUSB1",
+                default_value="/dev/ttyACM0",
                 description="Serial port for the SSC tactile glove board.",
             ),
             DeclareLaunchArgument(
