@@ -176,15 +176,26 @@ pinch hold, wrap hold, double-tap palm, ...) and publish them as
 `human_touch_gestures/GestureEvent` messages on `/tactile_gestures/event`.
 Useful as a wake / mode-switch input for higher-level demos.
 
-Real glove (the demo is meaningless without live tactile data), mocked hand:
+Real hand + real glove:
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
+  hand_use_mock_hardware:=false \
+  glove_use_mock_hardware:=false \
+  hand_serial_port:=/dev/ttyUSB0 \
+  glove_serial_port:=/dev/ttyACM0
+```
+
+Real glove + mock hand:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
+  hand_use_mock_hardware:=true \
   glove_use_mock_hardware:=false \
   glove_serial_port:=/dev/ttyACM0
 ```
 
-Fully mocked (no glove or hand hardware required — drive contact bits via
+Fully mocked hand + glove (no hardware required; drive contact bits via
 `/fake_tactile_glove_contact`, or click pads in the *Dexterous Hand Tactile
 Pads* Foxglove panel):
 
@@ -320,17 +331,19 @@ Gesture detector:
 |----------|---------|-------------|
 | `gesture_config_file` | `human_touch_gestures/config/gesture_definitions.yaml` (in that package's share dir) | YAML overrides for per-rule `enabled`/`dwell_seconds`. |
 | `event_topic` | `/tactile_gestures/event` | Output topic for `human_touch_gestures/GestureEvent` messages. |
+| `feedback_enabled` | `true` | Enable hand-motion feedback for detected gestures; set `false` to keep gesture detection active without moving the hand. |
 
 Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py`):
 
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
-| `hand_use_mock_hardware` | `true` | Hand is not driven by this demo and defaults to mock |
-| `glove_use_mock_hardware` | `true` | Set to `false` to use the real SSC glove (recommended) |
+| `hand_use_mock_hardware` | `true` | Per-component override for the RH56E2 hand; set `false` for the real hand |
+| `glove_use_mock_hardware` | `true` | Per-component override for the SSC tactile glove; set `false` for the real glove |
 | `hand_side` | `left` | `left` or `right` |
-| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand (unused when mocked) |
+| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
 | `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove |
+| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with `amp_upper_limit` and `pad_<name>_amp_ref` entries for the SSC glove |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
 | `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |

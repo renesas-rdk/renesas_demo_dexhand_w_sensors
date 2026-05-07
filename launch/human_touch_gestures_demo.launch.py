@@ -101,6 +101,7 @@ def launch_setup(context, *args, **kwargs):
             "hand_side": LaunchConfiguration("hand_side"),
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
             "glove_serial_port": LaunchConfiguration("glove_serial_port"),
+            "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
             "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
             "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
             "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
@@ -141,8 +142,12 @@ def launch_setup(context, *args, **kwargs):
 
 def generate_launch_description():
     gesture_pkg_share = get_package_share_directory("human_touch_gestures")
+    demo_pkg_share = get_package_share_directory("rzv_demo_dexhand_w_sensors")
     default_gesture_config = os.path.join(
         gesture_pkg_share, "config", "gesture_definitions.yaml"
+    )
+    default_glove_calibration_file = os.path.join(
+        demo_pkg_share, "config", "hand", "rh56e2_tactile_glove_cali.default.yaml"
     )
 
     return LaunchDescription(
@@ -201,6 +206,12 @@ def generate_launch_description():
                 "glove_serial_port",
                 default_value="/dev/ttyACM0",
                 description="Serial port for the SSC tactile glove board.",
+            ),
+            DeclareLaunchArgument(
+                "glove_calibration_file",
+                default_value=default_glove_calibration_file,
+                description="YAML file with amp_upper_limit and pad_<name>_amp_ref entries "
+                            "for the SSC glove.",
             ),
             DeclareLaunchArgument(
                 "run_foxglove_bridge_on_target",
