@@ -191,7 +191,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "glove_use_mock_hardware",
-                default_value="true",
+                default_value="false",
                 description="Per-component override for the glove. Defaults to real "
                             "hardware because the demo needs live tactile data. Set to "
                             "'true' to use fake_tactile_glove_broadcaster instead.",
@@ -208,7 +208,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "glove_transport",
-                default_value="serial",
+                default_value="spi",
                 description='Glove backend: "serial" goes through the EVB MCU over USB-CDC; '
                             '"spi" talks directly to the Tenaci IC over Linux spidev.',
             ),
