@@ -1,12 +1,12 @@
 # Default AMP_REF calibration for the Renesas SSC tactile glove.
-# Values originate from ref/dexterous_hands_static_gui/settings/tool_settings.json.
+# Calibrated on RDK 172.28.28.25 from 12s rest-state SPI samples on 2026-05-15.
 # Regenerate with:
 #   ros2 run ssc_tactile_glove_bringup ssc_tactile_glove_calibrate.py --duration 10 --output ~/my_glove.yaml
-amp_upper_limit: 100000.0
-pad_pinky_amp_ref: 4000.0
-pad_ring_amp_ref: 4000.0
-pad_middle_amp_ref: 4000.0
-pad_index_amp_ref: 4000.0
-pad_thumb_amp_ref: 4000.0
-pad_palm_amp_ref: 4000.0
+amp_upper_limit: 40000.0
+pad_pinky_amp_ref: 5820.2
+pad_ring_amp_ref: 5937.0
+pad_middle_amp_ref: 5886.3
+pad_index_amp_ref: 2936.4
+pad_thumb_amp_ref: 5955.3
+pad_palm_amp_ref: 6483.4
 pad_aux_amp_ref: 0.0
