@@ -22,7 +22,8 @@ into reproducible top-level launch files.
 | `rzv_pose_estimation` | dual-camera, teleop |
 | `rzv_soft_objects_detection` | dual-camera, force-threshold |
 | `rzv_model_utils_ros2` | force-threshold (decodes the YOLOX `PoseArray`) |
-| `v4l2_camera` | all demos |
+| `v4l2_camera` | focused camera demos |
+| `ros_gst_image_bridge` | integrated demo (raw AI images + hardware-compressed Foxglove video) |
 | `foxglove_keypoint_publisher` | dual-camera, teleop |
 | `foxglove_bridge` | all demos |
 | `arm_hand_control` | teleop demo (gripper retargeter) |
@@ -51,6 +52,12 @@ when composing the focused demos by hand:
 * One hand camera and one soft-objects camera.
 * One `component_container_mt` with both DRP-AI models.
 * One set of Foxglove overlay helper nodes.
+
+The integrated demo uses `ros_gst_image_bridge` for camera capture. Raw YUY2
+image topics still feed the AI nodes, while Foxglove subscribes to hardware
+H.264 compressed video topics (`/hand_camera/compressed_video` and
+`/soft_objects_camera/compressed_video`) to reduce target CPU load and network
+bandwidth.
 
 By default both hand and glove use mock hardware. Set the per-component flags
 to `false` for real hardware:
@@ -287,8 +294,6 @@ Perception:
 | `soft_objects_video_device` | `/dev/video2` | Video device for soft objects detection camera |
 | `camera_image_qos_reliability` | `best_effort` | QoS reliability for camera publishers and throttle nodes |
 | `soft_objects_camera_ai_fps` | `2.0` | Throttle rate for `/soft_objects_camera/image_raw` used by soft-object detection |
-| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
-| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
 
 Retargeter, force-threshold, and gestures:
 

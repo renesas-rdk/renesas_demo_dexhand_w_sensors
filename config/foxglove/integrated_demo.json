@@ -224,7 +224,7 @@
       },
       "synchronize": false,
       "imageMode": {
-        "imageTopic": "/soft_objects_camera/image_raw_debug",
+        "imageTopic": "/soft_objects_camera/compressed_video",
         "annotations": {
           "/hand_inference_timing_visualization": {
             "visible": false
@@ -401,7 +401,7 @@
       },
       "synchronize": false,
       "imageMode": {
-        "imageTopic": "/hand_camera/image_raw_debug",
+        "imageTopic": "/hand_camera/compressed_video",
         "annotations": {
           "/hand_inference_timing_visualization": {
             "visible": true
