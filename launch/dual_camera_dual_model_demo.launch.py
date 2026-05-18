@@ -22,7 +22,6 @@ This launch file does not bring up the hand or the tactile glove — it is a per
 inspire_rh56e2_hand_ssc_glove.launch.py if you need control as well.
 """
 
-import ast
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -37,20 +36,6 @@ from launch.actions import (
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.parameter_descriptions import ParameterValue
-
-
-def _parse_string_list(value):
-    if not value:
-        return []
-    try:
-        parsed = ast.literal_eval(value)
-    except (SyntaxError, ValueError):
-        return [value]
-    if isinstance(parsed, str):
-        return [parsed]
-    if isinstance(parsed, (list, tuple)) and all(isinstance(item, str) for item in parsed):
-        return list(parsed)
-    raise ValueError("Expected a string or list of strings.")
 
 
 def launch_setup(context, *args, **kwargs):
@@ -70,10 +55,6 @@ def launch_setup(context, *args, **kwargs):
     hand_camera_debug_fps = LaunchConfiguration("hand_camera_debug_fps")
     soft_objects_camera_debug_fps = LaunchConfiguration("soft_objects_camera_debug_fps")
     run_foxglove_bridge_on_target = LaunchConfiguration("run_foxglove_bridge_on_target")
-    foxglove_bridge_port = LaunchConfiguration("foxglove_bridge_port")
-    foxglove_best_effort_qos_topic_whitelist = _parse_string_list(
-        LaunchConfiguration("foxglove_best_effort_qos_topic_whitelist").perform(context)
-    )
 
     foxglove_keypoint_pkg_dir = get_package_share_directory("foxglove_keypoint_publisher")
 
@@ -313,9 +294,9 @@ def launch_setup(context, *args, **kwargs):
         condition=IfCondition(run_foxglove_bridge_on_target),
         parameters=[
             {
-                "port": ParameterValue(foxglove_bridge_port, value_type=int),
+                "port": 8765,
                 "capabilities": ["connectionGraph", "assets"],
-                "best_effort_qos_topic_whitelist": foxglove_best_effort_qos_topic_whitelist,
+                "best_effort_qos_topic_whitelist": [".*image_raw.*"],
                 "min_qos_depth": 1,
                 "max_qos_depth": 1,
             }
@@ -373,16 +354,6 @@ def generate_launch_description():
                 "run_foxglove_bridge_on_target",
                 default_value="true",
                 description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_bridge_port",
-                default_value="8765",
-                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_best_effort_qos_topic_whitelist",
-                default_value='[".*image_raw.*"]',
-                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

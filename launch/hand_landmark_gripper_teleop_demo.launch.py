@@ -67,17 +67,9 @@ def launch_setup(context, *args, **kwargs):
             "hand_side": LaunchConfiguration("hand_side"),
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
             "glove_transport": LaunchConfiguration("glove_transport"),
-            "glove_serial_port": LaunchConfiguration("glove_serial_port"),
-            "glove_spi_device": LaunchConfiguration("glove_spi_device"),
-            "glove_spi_speed_hz": LaunchConfiguration("glove_spi_speed_hz"),
-            "glove_spi_mode": LaunchConfiguration("glove_spi_mode"),
             "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
             "gripper_mapping": LaunchConfiguration("gripper_mapping"),
             "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
-            "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
-            "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
-                "foxglove_best_effort_qos_topic_whitelist"
-            ),
         }.items(),
     )
     nodes.append(hand_glove_bringup)
@@ -313,26 +305,6 @@ def generate_launch_description():
                             '"spi" talks directly to the Tenaci IC over Linux spidev.',
             ),
             DeclareLaunchArgument(
-                "glove_serial_port",
-                default_value="/dev/ttyACM0",
-                description="Serial port for the SSC tactile glove board (glove_transport=serial).",
-            ),
-            DeclareLaunchArgument(
-                "glove_spi_device",
-                default_value="/dev/spidev1.0",
-                description="Linux spidev character device for the Tenaci IC (glove_transport=spi).",
-            ),
-            DeclareLaunchArgument(
-                "glove_spi_speed_hz",
-                default_value="7500000",
-                description="Maximum SPI clock frequency in Hz (glove_transport=spi).",
-            ),
-            DeclareLaunchArgument(
-                "glove_spi_mode",
-                default_value="0",
-                description="SPI mode 0..3 (CPOL/CPHA combinations, glove_transport=spi).",
-            ),
-            DeclareLaunchArgument(
                 "glove_calibration_file",
                 default_value=default_glove_calibration_file,
                 description="YAML file with amp_upper_limit and pad_<name>_amp_ref entries "
@@ -347,16 +319,6 @@ def generate_launch_description():
                 "run_foxglove_bridge_on_target",
                 default_value="true",
                 description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_bridge_port",
-                default_value="8765",
-                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_best_effort_qos_topic_whitelist",
-                default_value='[".*image_raw.*"]',
-                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]
