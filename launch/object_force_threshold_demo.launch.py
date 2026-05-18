@@ -60,7 +60,12 @@ def launch_setup(context, *args, **kwargs):
             "glove_use_mock_hardware": LaunchConfiguration("glove_use_mock_hardware"),
             "hand_side": LaunchConfiguration("hand_side"),
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
+            "glove_transport": LaunchConfiguration("glove_transport"),
             "glove_serial_port": LaunchConfiguration("glove_serial_port"),
+            "glove_spi_device": LaunchConfiguration("glove_spi_device"),
+            "glove_spi_speed_hz": LaunchConfiguration("glove_spi_speed_hz"),
+            "glove_spi_mode": LaunchConfiguration("glove_spi_mode"),
+            "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
             "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
             "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
             "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
@@ -201,6 +206,9 @@ def generate_launch_description():
     default_force_threshold_config = os.path.join(
         pkg_share, "config", "hand", "object_force_thresholds.yaml"
     )
+    default_glove_calibration_file = os.path.join(
+        pkg_share, "config", "hand", "rh56e2_tactile_glove_cali.default.yaml"
+    )
 
     return LaunchDescription(
         [
@@ -255,9 +263,36 @@ def generate_launch_description():
                 description="Serial port for the Inspire RH56E2 hand.",
             ),
             DeclareLaunchArgument(
+                "glove_transport",
+                default_value="spi",
+                description='Glove backend: "serial" goes through the EVB MCU over USB-CDC; '
+                            '"spi" talks directly to the Tenaci IC over Linux spidev.',
+            ),
+            DeclareLaunchArgument(
                 "glove_serial_port",
                 default_value="/dev/ttyACM0",
-                description="Serial port for the SSC tactile glove board (unused in demo).",
+                description="Serial port for the SSC tactile glove board (glove_transport=serial).",
+            ),
+            DeclareLaunchArgument(
+                "glove_spi_device",
+                default_value="/dev/spidev1.0",
+                description="Linux spidev character device for the Tenaci IC (glove_transport=spi).",
+            ),
+            DeclareLaunchArgument(
+                "glove_spi_speed_hz",
+                default_value="7500000",
+                description="Maximum SPI clock frequency in Hz (glove_transport=spi).",
+            ),
+            DeclareLaunchArgument(
+                "glove_spi_mode",
+                default_value="0",
+                description="SPI mode 0..3 (CPOL/CPHA combinations, glove_transport=spi).",
+            ),
+            DeclareLaunchArgument(
+                "glove_calibration_file",
+                default_value=default_glove_calibration_file,
+                description="YAML file with amp_upper_limit and pad_<name>_amp_ref entries "
+                            "for the SSC glove.",
             ),
             DeclareLaunchArgument(
                 "run_foxglove_bridge_on_target",
