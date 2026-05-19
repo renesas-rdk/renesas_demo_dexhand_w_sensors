@@ -157,6 +157,24 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(object_force_threshold_setter_node)
 
+    # 4b. Object-aware gripper-mapping setter (hot-reloads the gripper joint
+    # mapping in hand_gripper_action_adapter based on the detected class).
+    object_gripper_mapping_setter_node = Node(
+        package="rzv_demo_dexhand_w_sensors",
+        executable="object_gripper_mapping_setter",
+        name="object_gripper_mapping_setter",
+        output="screen",
+        parameters=[force_threshold_config],
+        remappings=[
+            ("detections", SOFT_OBJECTS_BBOX_TOPIC),
+            (
+                "gripper_mapping_request",
+                "/inspire_rh56e2_hand_gripper/mapping_request",
+            ),
+        ],
+    )
+    nodes.append(object_gripper_mapping_setter_node)
+
     # 5. Foxglove visualization for the soft-objects detector.
     foxglove_keypoint_pkg_dir = get_package_share_directory("foxglove_keypoint_publisher")
     bbox_config_path = os.path.join(

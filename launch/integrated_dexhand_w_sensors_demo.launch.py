@@ -268,6 +268,25 @@ def launch_setup(context, *args, **kwargs):
         )
     )
 
+    # 5b. Object-aware gripper-mapping setter (hot-reloads gripper joint
+    # mapping in hand_gripper_action_adapter based on the detected class).
+    nodes.append(
+        Node(
+            package="rzv_demo_dexhand_w_sensors",
+            executable="object_gripper_mapping_setter",
+            name="object_gripper_mapping_setter",
+            output="screen",
+            parameters=[force_threshold_config],
+            remappings=[
+                ("detections", SOFT_OBJECTS_BBOX_TOPIC),
+                (
+                    "gripper_mapping_request",
+                    "/inspire_rh56e2_hand_gripper/mapping_request",
+                ),
+            ],
+        )
+    )
+
     # 6. Human-touch gesture detection.
     nodes.append(
         Node(
