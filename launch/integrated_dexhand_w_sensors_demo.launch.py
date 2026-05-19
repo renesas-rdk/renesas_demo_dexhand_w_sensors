@@ -43,7 +43,7 @@ SOFT_OBJECTS_BBOX_TOPIC = "/soft_objects_detection/bounding_box"
 
 def _rzv2h_gst_pipeline(camera_device):
     encoder_pipeline = [
-        "omxh264enc control-rate=2 target-bitrate=1000000",
+        "omxh264enc control-rate=2 target-bitrate=2500000",
         "interval-intraframes=30 periodicity-idr=2",
         "min-force-key-unit-interval=10000000000 use-dmabuf=true !",
         "video/x-h264,profile=(string)high,level=(string)4 !",
