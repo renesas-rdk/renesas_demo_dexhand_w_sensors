@@ -34,6 +34,23 @@ install(TARGETS object_force_threshold_setter
   DESTINATION lib/${PROJECT_NAME}
 )
 
+# Object-aware gripper-mapping setter node
+add_executable(object_gripper_mapping_setter
+  src/object_gripper_mapping_setter_node.cpp
+)
+ament_target_dependencies(object_gripper_mapping_setter
+  rclcpp
+  geometry_msgs
+  std_msgs
+  rzv_model_utils_ros2
+)
+target_link_libraries(object_gripper_mapping_setter ${OpenCV_LIBRARIES})
+target_include_directories(object_gripper_mapping_setter PRIVATE ${OpenCV_INCLUDE_DIRS})
+
+install(TARGETS object_gripper_mapping_setter
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 # Lightweight image throttle with explicit image QoS.
 add_executable(image_throttle_node
   src/image_throttle_node.cpp

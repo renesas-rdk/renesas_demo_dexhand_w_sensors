@@ -19,7 +19,7 @@
 
 object_force_threshold_setter:
   ros__parameters:
-    min_confidence: 0.4
+    min_confidence: 0.7
     apply_default_on_startup: true
 
     joints:
@@ -55,3 +55,22 @@ object_force_threshold_setter:
         middle_proximal_joint: 450.0
         ring_proximal_joint: 300.0
         pinky_proximal_joint: 200.0
+
+object_gripper_mapping_setter:
+  ros__parameters:
+    min_confidence: 0.7
+    apply_default_on_startup: true
+
+    # Per-object gripper-gesture presets. Values are YAML filenames resolved
+    # relative to `dexhand_utils/config/` by `hand_gripper_action_adapter`
+    # (same format as the `gripper_mapping` launch arg). Class keys must
+    # match the YOLOX `names` map (same constraints as `object_thresholds`
+    # above). The `default` entry is used at startup and whenever a detected
+    # class has no preset.
+    object_gripper_mappings:
+      default: rh56e2_gripper_joint_mapping_3finger.yaml
+      egg:     rh56e2_gripper_joint_mapping_2finger.yaml   # fragile -> precision pinch
+      coke:    rh56e2_gripper_joint_mapping_5finger.yaml   # bottle -> full-hand wrap
+      sponge:  rh56e2_gripper_joint_mapping_5finger.yaml   # soft -> power grasp
+      pp_cup:  rh56e2_gripper_joint_mapping_3finger.yaml   # rigid cup -> tripod
+      carrot:  rh56e2_gripper_joint_mapping_3finger.yaml   # elongated -> tripod

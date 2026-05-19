@@ -66,13 +66,10 @@ def launch_setup(context, *args, **kwargs):
             "glove_use_mock_hardware": LaunchConfiguration("glove_use_mock_hardware"),
             "hand_side": LaunchConfiguration("hand_side"),
             "hand_serial_port": LaunchConfiguration("hand_serial_port"),
-            "glove_serial_port": LaunchConfiguration("glove_serial_port"),
+            "glove_transport": LaunchConfiguration("glove_transport"),
+            "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
             "gripper_mapping": LaunchConfiguration("gripper_mapping"),
             "run_foxglove_bridge_on_target": LaunchConfiguration("run_foxglove_bridge_on_target"),
-            "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
-            "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
-                "foxglove_best_effort_qos_topic_whitelist"
-            ),
         }.items(),
     )
     nodes.append(hand_glove_bringup)
@@ -229,6 +226,11 @@ def launch_setup(context, *args, **kwargs):
 
 
 def generate_launch_description():
+    pkg_share = get_package_share_directory("rzv_demo_dexhand_w_sensors")
+    default_glove_calibration_file = os.path.join(
+        pkg_share, "config", "hand", "rh56e2_tactile_glove_cali.default.yaml"
+    )
+
     return LaunchDescription(
         [
             # --- Perception ---
@@ -297,9 +299,16 @@ def generate_launch_description():
                 description="Serial port for the Inspire RH56E2 hand.",
             ),
             DeclareLaunchArgument(
-                "glove_serial_port",
-                default_value="/dev/ttyACM0",
-                description="Serial port for the SSC tactile glove board.",
+                "glove_transport",
+                default_value="spi",
+                description='Glove backend: "serial" goes through the EVB MCU over USB-CDC; '
+                            '"spi" talks directly to the Tenaci IC over Linux spidev.',
+            ),
+            DeclareLaunchArgument(
+                "glove_calibration_file",
+                default_value=default_glove_calibration_file,
+                description="YAML file with amp_upper_limit and pad_<name>_amp_ref entries "
+                            "for the SSC glove.",
             ),
             DeclareLaunchArgument(
                 "gripper_mapping",
@@ -310,16 +319,6 @@ def generate_launch_description():
                 "run_foxglove_bridge_on_target",
                 default_value="true",
                 description="Start foxglove_bridge on this target. Set false when running the bridge externally.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_bridge_port",
-                default_value="8765",
-                description="WebSocket port used when run_foxglove_bridge_on_target is true.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_best_effort_qos_topic_whitelist",
-                default_value='[".*image_raw.*"]',
-                description="Python/JSON list of regexes for Foxglove BEST_EFFORT topic subscriptions.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

@@ -9,6 +9,7 @@ into reproducible top-level launch files.
 
 | Launch file | Purpose |
 |---|---|
+| `integrated_dexhand_w_sensors_demo.launch.py` | Integrated all-features demo: dual-camera AI perception, hand-landmark gripper teleop, object-aware force threshold, human-touch gestures, hand + tactile glove bringup, and Foxglove visualization in one graph without duplicating shared nodes. |
 | `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
 | `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
 | `object_force_threshold_demo.launch.py` | Object-aware force threshold: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset published to the RH56E2 force-threshold controller. |
@@ -29,6 +30,37 @@ into reproducible top-level launch files.
 | `human_touch_gestures` | gestures demo (contact-only HRI gesture detector) |
 
 ## Usage
+
+### Integrated all-features demo
+
+Use the integrated launch when you want the full package demo in one process
+graph: dual-camera perception, gripper teleop, object-aware force thresholds,
+tactile gestures, hand/glove bringup, and Foxglove overlays.
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo.launch.py \
+  hand_video_device:=/dev/video0 \
+  soft_objects_video_device:=/dev/video2
+```
+
+The launch deliberately shares components that would otherwise be duplicated
+when composing the focused demos by hand:
+
+* One `inspire_rh56e2_hand_ssc_glove.launch.py` include for hand, glove,
+  controllers, gripper action adapter, and `foxglove_bridge`.
+* One hand camera and one soft-objects camera.
+* One `component_container_mt` with both DRP-AI models.
+* One set of Foxglove overlay helper nodes.
+
+By default both hand and glove use mock hardware. Set the per-component flags
+to `false` for real hardware:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo.launch.py \
+  hand_use_mock_hardware:=false \
+  glove_use_mock_hardware:=false \
+  hand_serial_port:=/dev/ttyUSB0
+```
 
 ### Dual-camera AI demo
 
@@ -243,6 +275,48 @@ tier definitions, and tap-cadence configuration.
 
 ## Launch arguments
 
+### `integrated_dexhand_w_sensors_demo.launch.py`
+
+Perception:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `landmark_model_type` | `mediapipe_hand_landmark` | Hand landmark model type |
+| `soft_objects_model_type` | `yolox_soft_objects` | Soft-objects detection model type |
+| `hand_video_device` | `/dev/video0` | Video device for hand landmark camera |
+| `soft_objects_video_device` | `/dev/video2` | Video device for soft objects detection camera |
+| `camera_image_qos_reliability` | `best_effort` | QoS reliability for camera publishers and throttle nodes |
+| `soft_objects_camera_ai_fps` | `2.0` | Throttle rate for `/soft_objects_camera/image_raw` used by soft-object detection |
+| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
+| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
+
+Retargeter, force-threshold, and gestures:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `gripper_max_width` | `0.06` | Upper bound of the gripper width in metres |
+| `pinch_open_ratio` | `1.5` | pinch/palm ratio mapped to `gripper_max_width` |
+| `pinch_close_ratio` | `0.15` | pinch/palm ratio mapped to the closed end |
+| `gripper_smooth_factor` | `0.7` | EMA smoothing factor for the published width |
+| `force_threshold_config` | `config/hand/object_force_thresholds.yaml` (in this package's share dir) | YAML file with per-object force-threshold presets |
+| `gesture_config_file` | `human_touch_gestures/config/gesture_definitions.yaml` (in that package's share dir) | YAML overrides for per-rule `enabled`/`dwell_seconds` |
+| `event_topic` | `/tactile_gestures/event` | Output topic for `human_touch_gestures/GestureEvent` messages |
+| `feedback_enabled` | `true` | Enable hand-motion feedback for detected gestures |
+
+Hand + glove bringup:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
+| `hand_use_mock_hardware` | `true` | Per-component override for the RH56E2 hand; set `false` for the real hand |
+| `glove_use_mock_hardware` | `true` | Per-component override for the SSC tactile glove; set `false` for the real glove |
+| `hand_side` | `left` | `left` or `right` |
+| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
+| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
+| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with `amp_upper_limit` and `pad_<name>_amp_ref` entries for the SSC glove |
+| `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
+| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` from the shared hand/glove bringup; set `false` when running the bridge on another PC |
+
 ### `dual_camera_dual_model_demo.launch.py`
 
 | Argument | Default | Description |
@@ -404,6 +478,7 @@ extension under `config/foxglove/`:
 
 | File | Purpose |
 |---|---|
+| `integrated_demo.json` | Layout for the integrated demo (dual cameras, landmarks, soft-object boxes, gesture events, hand console, tactile pads). |
 | `dual_cam_dual_model.json` | Layout for the dual-camera AI demo (hand landmarks + soft-object detection + inference timing). |
 | `hand_landmark_gripper_teleop.json` | Layout for the hand-landmark gripper teleop demo (camera + landmarks overlay + Hand Console / Tactile Pads). |
 | `renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe` | Companion Foxglove extension. |
@@ -427,6 +502,7 @@ tactile broadcaster's `names`/`values` pair into name-keyed topics
 2. In Foxglove Studio, *Open connection… → Foxglove WebSocket →
    `ws://<host>:8765`*.
 3. *Layout → Import from file…* and pick the layout matching the demo:
+   - `config/foxglove/integrated_demo.json` for the integrated demo
    - `config/foxglove/dual_cam_dual_model.json` for the dual-camera demo
    - `config/foxglove/hand_landmark_gripper_teleop.json` for the teleop demo
 
