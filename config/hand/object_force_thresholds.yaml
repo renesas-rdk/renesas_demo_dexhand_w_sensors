@@ -40,21 +40,49 @@ object_force_threshold_setter:
       pinky_proximal_joint: 200.0
 
     object_thresholds:
+      # Class ids must match the `yolox_soft_objects` `names` map in
+      # rzv_soft_objects_detection/config/models/models_config.yaml:
+      #   0:carrot  1:coke  2:egg  3:pp_cup  4:sponge
+
+      carrot:
+        thumb_proximal_yaw_joint: 400.0
+        thumb_proximal_pitch_joint: 400.0
+        index_proximal_joint: 350.0
+        middle_proximal_joint: 350.0
+        ring_proximal_joint: 250.0
+        pinky_proximal_joint: 200.0
+
+      coke:
+        thumb_proximal_yaw_joint: 600.0
+        thumb_proximal_pitch_joint: 500.0
+        index_proximal_joint: 450.0
+        middle_proximal_joint: 450.0
+        ring_proximal_joint: 300.0
+        pinky_proximal_joint: 200.0
+
       egg:
-        thumb_proximal_yaw_joint: 300.0
+        thumb_proximal_yaw_joint: 150.0
         thumb_proximal_pitch_joint: 300.0
         index_proximal_joint: 250.0
         middle_proximal_joint: 250.0
         ring_proximal_joint: 200.0
         pinky_proximal_joint: 200.0
 
-      coke:
-        thumb_proximal_yaw_joint: 500.0
-        thumb_proximal_pitch_joint: 500.0
-        index_proximal_joint: 450.0
-        middle_proximal_joint: 450.0
-        ring_proximal_joint: 300.0
+      pp_cup:
+        thumb_proximal_yaw_joint: 150.0
+        thumb_proximal_pitch_joint: 250.0
+        index_proximal_joint: 200.0
+        middle_proximal_joint: 200.0
+        ring_proximal_joint: 200.0
         pinky_proximal_joint: 200.0
+
+      sponge:
+        thumb_proximal_yaw_joint: 150.0
+        thumb_proximal_pitch_joint: 600.0
+        index_proximal_joint: 500.0
+        middle_proximal_joint: 500.0
+        ring_proximal_joint: 350.0
+        pinky_proximal_joint: 250.0
 
 object_gripper_mapping_setter:
   ros__parameters:
