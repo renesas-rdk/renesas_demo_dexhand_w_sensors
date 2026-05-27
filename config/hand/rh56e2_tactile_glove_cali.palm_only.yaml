@@ -1,0 +1,12 @@
+# Palm-only AMP_REF calibration for the current RDK SPI tactile-glove setup.
+# Generated from 10s rest-state samples on RDK 172.28.170.6.
+# Only the palm region is connected. Other pads are intentionally disabled by
+# setting their lower threshold just below amp_upper_limit.
+amp_upper_limit: 40000.0
+pad_pinky_amp_ref: 39999.0
+pad_ring_amp_ref: 39999.0
+pad_middle_amp_ref: 39999.0
+pad_index_amp_ref: 39999.0
+pad_thumb_amp_ref: 39999.0
+pad_palm_amp_ref: 4040.4
+pad_aux_amp_ref: 39999.0

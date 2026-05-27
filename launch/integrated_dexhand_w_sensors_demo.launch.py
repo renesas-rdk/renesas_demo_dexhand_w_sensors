@@ -389,7 +389,7 @@ def generate_launch_description():
         demo_pkg_share, "config", "hand", "object_force_thresholds.yaml"
     )
     default_glove_calibration_file = os.path.join(
-        demo_pkg_share, "config", "hand", "rh56e2_tactile_glove_cali.default.yaml"
+        demo_pkg_share, "config", "hand", "rh56e2_tactile_glove_cali.palm_only.yaml"
     )
     default_gesture_config = os.path.join(
         gesture_pkg_share, "config", "gesture_definitions.yaml"
