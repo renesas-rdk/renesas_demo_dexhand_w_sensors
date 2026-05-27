@@ -70,6 +70,7 @@ def launch_setup(context, *args, **kwargs):
                 "hand_use_mock_hardware": LaunchConfiguration("hand_use_mock_hardware"),
                 "glove_use_mock_hardware": LaunchConfiguration("glove_use_mock_hardware"),
                 "hand_side": LaunchConfiguration("hand_side"),
+                "hand_speed": LaunchConfiguration("hand_speed"),
                 "hand_serial_port": LaunchConfiguration("hand_serial_port"),
                 "glove_transport": LaunchConfiguration("glove_transport"),
                 "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
@@ -501,6 +502,11 @@ def generate_launch_description():
                 "hand_side",
                 default_value="left",
                 description='Hand side: "left" or "right".',
+            ),
+            DeclareLaunchArgument(
+                "hand_speed",
+                default_value="500",
+                description="Hand motor speed (0-1000).",
             ),
             DeclareLaunchArgument(
                 "hand_serial_port",
