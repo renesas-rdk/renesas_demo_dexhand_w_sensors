@@ -23,6 +23,7 @@
 
   <!-- Camera -->
   <depend version_eq="0.8.1">v4l2_camera</depend>
+  <exec_depend>ros_gst_image_bridge</exec_depend>
 
   <!-- Visualization -->
   <exec_depend>foxglove_keypoint_publisher</exec_depend>
