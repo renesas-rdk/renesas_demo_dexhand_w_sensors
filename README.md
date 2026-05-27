@@ -10,6 +10,7 @@ into reproducible top-level launch files.
 | Launch file | Purpose |
 |---|---|
 | `integrated_dexhand_w_sensors_demo.launch.py` | Integrated all-features demo: dual-camera AI perception, hand-landmark gripper teleop, object-aware force threshold, human-touch gestures, hand + tactile glove bringup, and Foxglove visualization in one graph without duplicating shared nodes. |
+| `integrated_dexhand_w_sensors_demo_gst.launch.py` | GST accelerated integrated demo variant: same graph as the integrated demo, with `ros_gst_image_bridge` camera capture and hardware-compressed Foxglove video topics. |
 | `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
 | `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
 | `object_force_threshold_demo.launch.py` | Object-aware force threshold: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset published to the RH56E2 force-threshold controller. |
@@ -22,8 +23,8 @@ into reproducible top-level launch files.
 | `rzv_pose_estimation` | dual-camera, teleop |
 | `rzv_soft_objects_detection` | dual-camera, force-threshold |
 | `rzv_model_utils_ros2` | force-threshold (decodes the YOLOX `PoseArray`) |
-| `v4l2_camera` | focused camera demos |
-| `ros_gst_image_bridge` | integrated demo (raw AI images + hardware-compressed Foxglove video) |
+| `v4l2_camera` | all standard camera demos |
+| `ros_gst_image_bridge` | GST integrated demo variant (raw AI images + hardware-compressed Foxglove video) |
 | `foxglove_keypoint_publisher` | dual-camera, teleop |
 | `foxglove_bridge` | all demos |
 | `arm_hand_control` | teleop demo (gripper retargeter) |
@@ -53,12 +54,6 @@ when composing the focused demos by hand:
 * One `component_container_mt` with both DRP-AI models.
 * One set of Foxglove overlay helper nodes.
 
-The integrated demo uses `ros_gst_image_bridge` for camera capture. Raw YUY2
-image topics still feed the AI nodes, while Foxglove subscribes to hardware
-H.264 compressed video topics (`/hand_camera/compressed_video` and
-`/soft_objects_camera/compressed_video`) to reduce target CPU load and network
-bandwidth.
-
 By default both hand and glove use mock hardware. Set the per-component flags
 to `false` for real hardware:
 
@@ -68,6 +63,22 @@ ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo.launch.
   glove_use_mock_hardware:=false \
   hand_serial_port:=/dev/ttyUSB0
 ```
+
+### GST accelerated integrated demo
+
+Use the `_gst` launch variant when Foxglove should consume hardware-compressed
+H.264 video while the AI nodes continue to receive raw YUY2 image topics:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo_gst.launch.py \
+  hand_video_device:=/dev/video0 \
+  soft_objects_video_device:=/dev/video2
+```
+
+Load `config/foxglove/integrated_demo_gst.json` with this launch variant. Its
+image panels subscribe to `/hand_camera/compressed_video` and
+`/soft_objects_camera/compressed_video` to reduce target CPU load and network
+bandwidth.
 
 ### Dual-camera AI demo
 
@@ -294,6 +305,8 @@ Perception:
 | `soft_objects_video_device` | `/dev/video2` | Video device for soft objects detection camera |
 | `camera_image_qos_reliability` | `best_effort` | QoS reliability for camera publishers and throttle nodes |
 | `soft_objects_camera_ai_fps` | `2.0` | Throttle rate for `/soft_objects_camera/image_raw` used by soft-object detection |
+| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
+| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
 
 Retargeter, force-threshold, and gestures:
 
@@ -484,6 +497,7 @@ extension under `config/foxglove/`:
 | File | Purpose |
 |---|---|
 | `integrated_demo.json` | Layout for the integrated demo (dual cameras, landmarks, soft-object boxes, gesture events, hand console, tactile pads). |
+| `integrated_demo_gst.json` | Layout for the GST accelerated integrated demo variant using compressed video topics. |
 | `dual_cam_dual_model.json` | Layout for the dual-camera AI demo (hand landmarks + soft-object detection + inference timing). |
 | `hand_landmark_gripper_teleop.json` | Layout for the hand-landmark gripper teleop demo (camera + landmarks overlay + Hand Console / Tactile Pads). |
 | `renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe` | Companion Foxglove extension. |
@@ -508,6 +522,7 @@ tactile broadcaster's `names`/`values` pair into name-keyed topics
    `ws://<host>:8765`*.
 3. *Layout → Import from file…* and pick the layout matching the demo:
    - `config/foxglove/integrated_demo.json` for the integrated demo
+   - `config/foxglove/integrated_demo_gst.json` for the GST integrated demo variant
    - `config/foxglove/dual_cam_dual_model.json` for the dual-camera demo
    - `config/foxglove/hand_landmark_gripper_teleop.json` for the teleop demo
 

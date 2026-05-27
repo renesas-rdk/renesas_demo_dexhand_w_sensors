@@ -41,81 +41,15 @@ HAND_LANDMARKS_TOPIC = "/hand_landmark_estimation/hand_landmarks"
 SOFT_OBJECTS_BBOX_TOPIC = "/soft_objects_detection/bounding_box"
 
 
-def _rzv2h_gst_pipeline(camera_device):
-    encoder_pipeline = [
-        "omxh264enc control-rate=2 target-bitrate=2500000",
-        "interval-intraframes=30 periodicity-idr=2",
-        "min-force-key-unit-interval=10000000000 use-dmabuf=true !",
-        "video/x-h264,profile=(string)high,level=(string)4 !",
-        "h264parse config-interval=-1 !",
-        "video/x-h264,stream-format=byte-stream,alignment=au !",
-    ]
-    source_pipeline = [
-        f"v4l2src device={camera_device} io-mode=mmap do-timestamp=true !",
-        "video/x-raw,format=YUY2,width=640,height=480,framerate=30/1 !",
-    ]
-    raw_sink_pipeline = [
-        "video/x-raw,format=YUY2,width=640,height=480 !",
-        "appsink name=raw_image_sink sync=false emit-signals=false max-buffers=2 drop=true",
-    ]
-    compressed_sink_pipeline = [
-        "vspmfilter dmabuf-use=true !",
-        "video/x-raw,format=NV12,width=640,height=480 !",
-        *encoder_pipeline,
-        "appsink name=compressed_video_sink sync=false emit-signals=false max-buffers=2 drop=true",
-    ]
-
-    return " ".join(
-        [
-            *source_pipeline,
-            "tee name=split",
-            "split. ! queue leaky=downstream max-size-buffers=2 !",
-            *raw_sink_pipeline,
-            "split. ! queue leaky=downstream max-size-buffers=2 !",
-            *compressed_sink_pipeline,
-        ]
-    )
-
-
-def _make_gst_camera_node(
-    name,
-    camera_device,
-    image_topic,
-    compressed_video_topic,
-    qos_reliability,
-    frame_id,
-):
-    return Node(
-        package="ros_gst_image_bridge",
-        executable="gst_camera_node",
-        name=name,
-        output="screen",
-        parameters=[
-            {
-                "image_topic": image_topic,
-                "compressed_video_topic": compressed_video_topic,
-                "gst_pipeline": _rzv2h_gst_pipeline(camera_device),
-                "image_encoding": "auto",
-                "compressed_video_format": "h264",
-                "frame_id": frame_id,
-                "qos_reliability": qos_reliability,
-                "qos_depth": 1,
-                "max_buffers": 2,
-                "use_gst_timestamps": True,
-                "publish_image": True,
-                "publish_compressed_video": True,
-            }
-        ],
-    )
-
-
 def launch_setup(context, *args, **kwargs):
     landmark_model_type = LaunchConfiguration("landmark_model_type")
-    hand_video_device = LaunchConfiguration("hand_video_device").perform(context)
+    hand_video_device = LaunchConfiguration("hand_video_device")
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
-    soft_objects_video_device = LaunchConfiguration("soft_objects_video_device").perform(context)
+    soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
     camera_image_qos_reliability = LaunchConfiguration("camera_image_qos_reliability").perform(context)
     soft_objects_camera_ai_fps = LaunchConfiguration("soft_objects_camera_ai_fps")
+    hand_camera_debug_fps = LaunchConfiguration("hand_camera_debug_fps")
+    soft_objects_camera_debug_fps = LaunchConfiguration("soft_objects_camera_debug_fps")
     gesture_config_file = LaunchConfiguration("gesture_config_file").perform(context)
     event_topic = LaunchConfiguration("event_topic").perform(context)
     force_threshold_config = LaunchConfiguration("force_threshold_config").perform(context)
@@ -144,8 +78,6 @@ def launch_setup(context, *args, **kwargs):
                 "run_foxglove_bridge_on_target": LaunchConfiguration(
                     "run_foxglove_bridge_on_target"
                 ),
-                "foxglove_best_effort_qos_topic_whitelist":
-                    '[".*image_raw.*", ".*compressed_video.*"]',
             }.items(),
         )
     )
@@ -170,27 +102,50 @@ def launch_setup(context, *args, **kwargs):
             ],
         )
 
-    # 2. Camera nodes. Raw image topics feed AI, while hardware-compressed
-    # video topics are consumed by Foxglove to reduce bandwidth and CPU load.
+    # 2. Camera nodes. The soft-object camera is throttled before AI inference
+    # to reduce DRP-AI contention with hand landmark estimation.
     nodes.append(
-        _make_gst_camera_node(
+        Node(
+            package="v4l2_camera",
+            executable="v4l2_camera_node",
             name="hand_camera",
-            camera_device=hand_video_device,
-            image_topic="/hand_camera/image_raw",
-            compressed_video_topic="/hand_camera/compressed_video",
-            qos_reliability=camera_image_qos_reliability,
-            frame_id="hand_camera",
+            parameters=[
+                {
+                    "video_device": hand_video_device,
+                    "output_encoding": "yuv422_yuy2",
+                    "image_size": [640, 480],
+                    "qos_overrides./hand_camera/image_raw.publisher.reliability":
+                        camera_image_qos_reliability,
+                    "qos_overrides./hand_camera/image_raw.publisher.history": "keep_last",
+                    "qos_overrides./hand_camera/image_raw.publisher.depth": 1,
+                }
+            ],
+            remappings=[
+                ("/image_raw", "/hand_camera/image_raw"),
+            ],
         )
     )
 
     nodes.append(
-        _make_gst_camera_node(
+        Node(
+            package="v4l2_camera",
+            executable="v4l2_camera_node",
             name="soft_objects_camera",
-            camera_device=soft_objects_video_device,
-            image_topic="/soft_objects_camera/image_raw_full_rate",
-            compressed_video_topic="/soft_objects_camera/compressed_video",
-            qos_reliability=camera_image_qos_reliability,
-            frame_id="soft_objects_camera",
+            parameters=[
+                {
+                    "video_device": soft_objects_video_device,
+                    "output_encoding": "yuv422_yuy2",
+                    "image_size": [640, 480],
+                    "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.reliability":
+                        camera_image_qos_reliability,
+                    "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.history":
+                        "keep_last",
+                    "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.depth": 1,
+                }
+            ],
+            remappings=[
+                ("/image_raw", "/soft_objects_camera/image_raw_full_rate"),
+            ],
         )
     )
 
@@ -200,6 +155,22 @@ def launch_setup(context, *args, **kwargs):
             input_topic="/soft_objects_camera/image_raw_full_rate",
             fps=soft_objects_camera_ai_fps,
             output_topic="/soft_objects_camera/image_raw",
+        )
+    )
+    nodes.append(
+        make_image_throttle_node(
+            name="hand_camera_debug_throttle",
+            input_topic="/hand_camera/image_raw",
+            fps=hand_camera_debug_fps,
+            output_topic="/hand_camera/image_raw_debug",
+        )
+    )
+    nodes.append(
+        make_image_throttle_node(
+            name="soft_objects_camera_debug_throttle",
+            input_topic="/soft_objects_camera/image_raw_full_rate",
+            fps=soft_objects_camera_debug_fps,
+            output_topic="/soft_objects_camera/image_raw_debug",
         )
     )
 
@@ -451,12 +422,22 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "camera_image_qos_reliability",
                 default_value="best_effort",
-                description="QoS reliability for camera publishers and throttle nodes.",
+                description="QoS reliability for v4l2_camera image publishers.",
             ),
             DeclareLaunchArgument(
                 "soft_objects_camera_ai_fps",
                 default_value="2.0",
                 description="Throttle rate for /soft_objects_camera/image_raw used by AI.",
+            ),
+            DeclareLaunchArgument(
+                "hand_camera_debug_fps",
+                default_value="10.0",
+                description="Foxglove debug throttle rate for /hand_camera/image_raw_debug.",
+            ),
+            DeclareLaunchArgument(
+                "soft_objects_camera_debug_fps",
+                default_value="10.0",
+                description="Foxglove debug throttle rate for /soft_objects_camera/image_raw_debug.",
             ),
             # --- Hand landmark teleoperation ---
             DeclareLaunchArgument(
