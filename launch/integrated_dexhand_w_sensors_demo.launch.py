@@ -485,22 +485,22 @@ def generate_launch_description():
             # --- Hand + glove bringup pass-through ---
             DeclareLaunchArgument(
                 "use_mock_hardware",
-                default_value="true",
+                default_value="false",
                 description="Shared mock-hardware default for the hand and the glove.",
             ),
             DeclareLaunchArgument(
                 "hand_use_mock_hardware",
-                default_value="true",
+                default_value="false",
                 description="Per-component override for the hand.",
             ),
             DeclareLaunchArgument(
                 "glove_use_mock_hardware",
-                default_value="true",
+                default_value="false",
                 description="Per-component override for the glove.",
             ),
             DeclareLaunchArgument(
                 "hand_side",
-                default_value="left",
+                default_value="right",
                 description='Hand side: "left" or "right".',
             ),
             DeclareLaunchArgument(
