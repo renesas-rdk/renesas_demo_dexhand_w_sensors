@@ -13,23 +13,23 @@ into reproducible top-level launch files.
 | `integrated_dexhand_w_sensors_demo_gst.launch.py` | GST accelerated integrated demo variant: same graph as the integrated demo, with `ros_gst_image_bridge` camera capture and hardware-compressed Foxglove video topics. |
 | `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
 | `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
-| `object_force_threshold_demo.launch.py` | Object-aware force threshold: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset published to the RH56E2 force-threshold controller. |
+| `object_force_threshold_demo.launch.py` | Object-aware force threshold and gripper mapping: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset and gripper mapping updates. |
 | `human_touch_gestures_demo.launch.py` | Human-touch gestures: SSC tactile glove -> `human_touch_gestures` detector -> `/tactile_gestures/event` (long-press, pinch hold, wrap hold, double-tap palm, ...). |
 
 ## Dependencies
 
 | Package | Used by |
 |---|---|
-| `rzv_pose_estimation` | dual-camera, teleop |
-| `rzv_soft_objects_detection` | dual-camera, force-threshold |
-| `rzv_model_utils_ros2` | force-threshold (decodes the YOLOX `PoseArray`) |
+| `rzv_pose_estimation` | integrated, dual-camera, teleop |
+| `rzv_soft_objects_detection` | integrated, dual-camera, force-threshold |
+| `rzv_model_utils_ros2` | integrated, force-threshold (decodes the YOLOX `PoseArray`) |
 | `v4l2_camera` | all standard camera demos |
 | `ros_gst_image_bridge` | GST integrated demo variant (raw AI images + hardware-compressed Foxglove video) |
-| `foxglove_keypoint_publisher` | dual-camera, teleop |
+| `foxglove_keypoint_publisher` | integrated, dual-camera, teleop, force-threshold |
 | `foxglove_bridge` | all demos |
-| `arm_hand_control` | teleop demo (gripper retargeter) |
-| `inspire_rh56e2_hand_ssc_glove_bringup` | teleop, force-threshold, gestures (hand + glove + controllers) |
-| `human_touch_gestures` | gestures demo (contact-only HRI gesture detector) |
+| `arm_hand_control` | integrated, teleop (gripper retargeter) |
+| `inspire_rh56e2_hand_ssc_glove_bringup` | integrated, teleop, force-threshold, gestures (hand + glove + controllers) |
+| `human_touch_gestures` | integrated, gestures (contact-only HRI gesture detector) |
 
 ## Usage
 
@@ -54,14 +54,13 @@ when composing the focused demos by hand:
 * One `component_container_mt` with both DRP-AI models.
 * One set of Foxglove overlay helper nodes.
 
-By default both hand and glove use mock hardware. Set the per-component flags
-to `false` for real hardware:
+By default the integrated demos use the real hand and real glove. For a fully
+mocked run, set the per-component mock flags to `true`:
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo.launch.py \
-  hand_use_mock_hardware:=false \
-  glove_use_mock_hardware:=false \
-  hand_serial_port:=/dev/ttyUSB0
+  hand_use_mock_hardware:=true \
+  glove_use_mock_hardware:=true
 ```
 
 ### GST accelerated integrated demo
@@ -104,8 +103,7 @@ AI camera feeds.
 ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
   hand_video_device:=/dev/video0 \
   use_mock_hardware:=false \
-  hand_serial_port:=/dev/ttyUSB0 \
-  glove_serial_port:=/dev/ttyACM0
+  hand_serial_port:=/dev/ttyUSB0
 ```
 
 Fully mocked (no hand or glove hardware required, only the camera):
@@ -172,13 +170,15 @@ USB camera
   -> object_force_threshold_setter        (this package)
      /inspire_rh56e2_hand_force_threshold_controller/commands
      (std_msgs/Float64MultiArray, 6 doubles in grams)
+  -> object_gripper_mapping_setter        (this package)
+     /inspire_rh56e2_hand_gripper/mapping_request
   -> ForwardCommandController -> RH56E2 hardware interface
 ```
 
-The setter node uses generic relative topic names (`detections`,
-`force_threshold_commands`) that the launch file remaps to the concrete
-topics above; reuse the node from another launch file by overriding the
-remappings.
+The setter nodes use generic relative topic names (`detections`,
+`force_threshold_commands`, `gripper_mapping_request`) that the launch file
+remaps to the concrete topics above; reuse them from another launch file by
+overriding the remappings.
 
 Behavior:
 
@@ -190,6 +190,7 @@ in frame.
 * Optionally publishes `default_thresholds` once at startup
 (`apply_default_on_startup`).
 * Values are clamped to the hardware range `[0, 3000] g` per finger.
+* Gripper mapping requests use `object_gripper_mappings` from the same config.
 
 Presets live in `config/hand/object_force_thresholds.yaml`. Class keys must
 match the YOLOX `names` map in
@@ -232,8 +233,7 @@ Real hand + real glove:
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
   hand_use_mock_hardware:=false \
   glove_use_mock_hardware:=false \
-  hand_serial_port:=/dev/ttyUSB0 \
-  glove_serial_port:=/dev/ttyACM0
+  hand_serial_port:=/dev/ttyUSB0
 ```
 
 Real glove + mock hand:
@@ -241,8 +241,7 @@ Real glove + mock hand:
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
   hand_use_mock_hardware:=true \
-  glove_use_mock_hardware:=false \
-  glove_serial_port:=/dev/ttyACM0
+  glove_use_mock_hardware:=false
 ```
 
 Fully mocked hand + glove (no hardware required; drive contact bits via
@@ -251,7 +250,8 @@ Pads* Foxglove panel):
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
-  use_mock_hardware:=true
+  use_mock_hardware:=true \
+  glove_use_mock_hardware:=true
 ```
 
 Watch the gesture stream:
@@ -325,13 +325,14 @@ Hand + glove bringup:
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
-| `hand_use_mock_hardware` | `true` | Per-component override for the RH56E2 hand; set `false` for the real hand |
-| `glove_use_mock_hardware` | `true` | Per-component override for the SSC tactile glove; set `false` for the real glove |
-| `hand_side` | `left` | `left` or `right` |
+| `use_mock_hardware` | `false` | Shared mock-hardware default for hand and glove |
+| `hand_use_mock_hardware` | `false` | Per-component override for the RH56E2 hand; set to _(empty)_ to fall back to `use_mock_hardware` |
+| `glove_use_mock_hardware` | `false` | Per-component override for the SSC tactile glove; set to _(empty)_ to fall back to `use_mock_hardware` |
+| `hand_side` | `right` | `left` or `right` |
+| `hand_speed` | `500` | Hand motor speed (0-1000) |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
 | `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
-| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with `amp_upper_limit` and `pad_<name>_amp_ref` entries for the SSC glove |
+| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.palm_only.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
 | `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` from the shared hand/glove bringup; set `false` when running the bridge on another PC |
 
@@ -379,7 +380,8 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `glove_use_mock_hardware` | _(empty)_ | Per-component override for the glove |
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove |
+| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
+| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
 | `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
@@ -410,7 +412,8 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 | `glove_use_mock_hardware` | `true` | Glove is unused by this demo and defaults to mock |
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove (unused) |
+| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
+| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
 | `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
@@ -431,11 +434,11 @@ Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py
 |----------|---------|-------------|
 | `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
 | `hand_use_mock_hardware` | `true` | Per-component override for the RH56E2 hand; set `false` for the real hand |
-| `glove_use_mock_hardware` | `true` | Per-component override for the SSC tactile glove; set `false` for the real glove |
+| `glove_use_mock_hardware` | `false` | Per-component override for the SSC tactile glove; set `true` for the fake glove |
 | `hand_side` | `left` | `left` or `right` |
 | `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_serial_port` | `/dev/ttyACM0` | Serial port for the SSC tactile glove |
-| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with `amp_upper_limit` and `pad_<name>_amp_ref` entries for the SSC glove |
+| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
+| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
 | `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
 | `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
 | `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
