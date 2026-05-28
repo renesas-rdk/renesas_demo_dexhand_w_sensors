@@ -11,6 +11,7 @@ into reproducible top-level launch files.
 |---|---|
 | `integrated_dexhand_w_sensors_demo.launch.py` | Integrated all-features demo: dual-camera AI perception, hand-landmark gripper teleop, object-aware force threshold, human-touch gestures, hand + tactile glove bringup, and Foxglove visualization in one graph without duplicating shared nodes. |
 | `integrated_dexhand_w_sensors_demo_gst.launch.py` | GST accelerated integrated demo variant: same graph as the integrated demo, with `ros_gst_image_bridge` camera capture and hardware-compressed Foxglove video topics. |
+| `integrated_dexhand_w_sensors_demo_r365.launch.py` | R365 WHIP integrated demo variant: same graph as the integrated demo, with rendered AI overlay video streams published to WHIP channels 1 and 2. |
 | `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
 | `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
 | `object_force_threshold_demo.launch.py` | Object-aware force threshold and gripper mapping: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset and gripper mapping updates. |
@@ -78,6 +79,18 @@ Load `config/foxglove/integrated_demo_gst.json` with this launch variant. Its
 image panels subscribe to `/hand_camera/compressed_video` and
 `/soft_objects_camera/compressed_video` to reduce target CPU load and network
 bandwidth.
+
+### R365 WHIP integrated demo
+
+Use the `_r365` launch variant to stream rendered AI overlay videos to R365
+WHIP. By default the hand camera publishes to channel 1 and the soft-objects
+camera publishes to channel 2.
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo_r365.launch.py \
+  hand_video_device:=/dev/video0 \
+  soft_objects_video_device:=/dev/video2
+```
 
 ### Dual-camera AI demo
 
