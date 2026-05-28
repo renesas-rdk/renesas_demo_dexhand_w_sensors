@@ -28,8 +28,10 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
+    LogInfo,
     OpaqueFunction,
     SetEnvironmentVariable,
+    TimerAction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -74,6 +76,13 @@ def _resolve_positive_int(context, launch_arg_name):
     value = int(LaunchConfiguration(launch_arg_name).perform(context))
     if value <= 0:
         raise RuntimeError(f"{launch_arg_name} must be a positive integer.")
+    return value
+
+
+def _resolve_non_negative_float(context, launch_arg_name):
+    value = float(LaunchConfiguration(launch_arg_name).perform(context))
+    if value < 0.0:
+        raise RuntimeError(f"{launch_arg_name} must be non-negative.")
     return value
 
 
@@ -180,6 +189,9 @@ def launch_setup(context, *args, **kwargs):
 
     enable_ch1_whip = _as_bool(context, "enable_ch1_whip")
     enable_ch2_whip = _as_bool(context, "enable_ch2_whip")
+    whip_startup_stagger_seconds = _resolve_non_negative_float(
+        context, "whip_startup_stagger_seconds"
+    )
     ch1_whip_image_topic = (
         _optional_launch_value(context, "ch1_whip_image_topic")
         or "/hand_camera/image_raw_rendered"
@@ -600,6 +612,7 @@ def launch_setup(context, *args, **kwargs):
     )
 
     if enable_ch1_whip:
+        nodes.append(LogInfo(msg="Starting R365 WHIP channel 1 immediately."))
         nodes.append(
             make_whip_stream_node(
                 name="ch1_r365_whip",
@@ -610,15 +623,34 @@ def launch_setup(context, *args, **kwargs):
             )
         )
     if enable_ch2_whip:
-        nodes.append(
-            make_whip_stream_node(
-                name="ch2_r365_whip",
-                image_topic=ch2_whip_image_topic,
-                gst_pipeline=ch2_whip_pipeline,
-                framerate=ch2_framerate,
-                max_input_framerate=ch2_max_input_framerate,
-            )
+        ch2_whip_node = make_whip_stream_node(
+            name="ch2_r365_whip",
+            image_topic=ch2_whip_image_topic,
+            gst_pipeline=ch2_whip_pipeline,
+            framerate=ch2_framerate,
+            max_input_framerate=ch2_max_input_framerate,
         )
+        if enable_ch1_whip and whip_startup_stagger_seconds > 0.0:
+            nodes.append(
+                LogInfo(
+                    msg=(
+                        "Delaying R365 WHIP channel 2 startup by "
+                        f"{whip_startup_stagger_seconds:.1f} seconds."
+                    )
+                )
+            )
+            nodes.append(
+                TimerAction(
+                    period=whip_startup_stagger_seconds,
+                    actions=[
+                        LogInfo(msg="Starting delayed R365 WHIP channel 2."),
+                        ch2_whip_node,
+                    ],
+                )
+            )
+        else:
+            nodes.append(LogInfo(msg="Starting R365 WHIP channel 2 immediately."))
+            nodes.append(ch2_whip_node)
 
     return nodes
 
@@ -829,6 +861,16 @@ def generate_launch_description():
                 description=(
                     "Optional image topic for ch2 WHIP. Empty uses "
                     "/soft_objects_camera/image_raw_rendered."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "whip_startup_stagger_seconds",
+                default_value="45.0",
+                description=(
+                    "Delay ch2 WHIP node startup by this many seconds when both "
+                    "channels are enabled. The default is long enough for ch1 to "
+                    "receive rendered frames first, avoiding simultaneous hardware "
+                    "encoder and WHIP session initialization."
                 ),
             ),
             DeclareLaunchArgument(
