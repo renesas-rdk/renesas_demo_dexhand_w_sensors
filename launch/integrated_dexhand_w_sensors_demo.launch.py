@@ -179,12 +179,12 @@ def launch_setup(context, *args, **kwargs):
                     name="hand_landmark_estimation",
                     parameters=[
                         {
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.85,
                             "landmark_model_type": landmark_model_type,
                             "smoothing_enabled": True,
-                            "smoothing_factor": 0.6,
-                            "bbox_expansion_scale": 1.5,
-                            "bbox_size_threshold": 32,
+                            "smoothing_factor": 0.4,
+                            "bbox_expansion_scale": 1.4,
+                            "bbox_size_threshold": 64,
                             "image_qos_reliability": "best_effort",
                         }
                     ],
@@ -203,7 +203,7 @@ def launch_setup(context, *args, **kwargs):
                         {
                             "model_type": soft_objects_model_type,
                             "processing_queue_size": 1,
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.85,
                             "iou_threshold": 0.45,
                             "image_qos_reliability": "best_effort",
                         }
