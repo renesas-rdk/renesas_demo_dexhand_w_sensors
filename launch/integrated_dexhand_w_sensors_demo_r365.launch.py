@@ -146,7 +146,7 @@ def _check_local_whip_proxy(whip_endpoint):
 def _build_hw_whip_pipeline(whip_endpoint, target_bitrate):
     encoder = (
         f"omxh264enc control-rate=2 target-bitrate={target_bitrate} "
-        "interval-intraframes=10 periodicity-idr=1 "
+        "interval-intraframes=30 periodicity-idr=1 "
         "min-force-key-unit-interval=10000000000 use-dmabuf=true !"
     )
 
@@ -327,6 +327,7 @@ def launch_setup(context, *args, **kwargs):
                     "video_device": hand_video_device,
                     "output_encoding": "yuv422_yuy2",
                     "image_size": [640, 480],
+                    "exposure_dynamic_framerate": False,
                     "qos_overrides./hand_camera/image_raw.publisher.reliability":
                         camera_image_qos_reliability,
                     "qos_overrides./hand_camera/image_raw.publisher.history": "keep_last",
@@ -349,6 +350,7 @@ def launch_setup(context, *args, **kwargs):
                     "video_device": soft_objects_video_device,
                     "output_encoding": "yuv422_yuy2",
                     "image_size": [640, 480],
+                    "exposure_dynamic_framerate": False,
                     "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.reliability":
                         camera_image_qos_reliability,
                     "qos_overrides./soft_objects_camera/image_raw_full_rate.publisher.history":
@@ -698,7 +700,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "hand_camera_throttle_fps",
-                default_value="10.0",
+                default_value="30.0",
                 description=(
                     "Throttle rate for the shared hand-camera stream used by AI, "
                     "Foxglove, renderer, and WHIP."
@@ -706,7 +708,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "soft_objects_camera_throttle_fps",
-                default_value="10.0",
+                default_value="30.0",
                 description=(
                     "Throttle rate for the shared soft-objects camera stream used by "
                     "AI, Foxglove, renderer, and WHIP."
@@ -875,12 +877,12 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "ch1_framerate",
-                default_value="10/1",
+                default_value="30/1",
                 description="Nominal framerate for ch1 WHIP.",
             ),
             DeclareLaunchArgument(
                 "ch1_max_input_framerate",
-                default_value="10.0",
+                default_value="30.0",
                 description="Maximum input framerate accepted by the ch1 WHIP stream node.",
             ),
             DeclareLaunchArgument(
@@ -890,12 +892,12 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "ch2_framerate",
-                default_value="10/1",
+                default_value="30/1",
                 description="Nominal framerate for ch2 WHIP.",
             ),
             DeclareLaunchArgument(
                 "ch2_max_input_framerate",
-                default_value="10.0",
+                default_value="30.0",
                 description="Maximum input framerate accepted by the ch2 WHIP stream node.",
             ),
             DeclareLaunchArgument(
