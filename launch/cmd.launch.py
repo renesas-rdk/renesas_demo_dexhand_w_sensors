@@ -21,7 +21,8 @@ perception demos into one graph without duplicating shared components:
 R365 streaming uses the same full-rate camera frames for WHIP and Foxglove:
 
     - each USB camera is opened once by v4l2_camera_node
-    - each AI model receives a throttled raw-image branch
+    - hand-landmark AI consumes the full-rate hand camera with depth-1 QoS
+    - soft-object AI receives an explicitly throttled raw-image branch
     - each image_to_gst_node overlays the latest AI annotations locally
     - each channel is encoded once, then split to WHIP and CompressedVideo
 """
@@ -273,13 +274,6 @@ def launch_setup(context, *args, **kwargs):
                 "glove_transport": LaunchConfiguration("glove_transport"),
                 "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
                 "gripper_mapping": LaunchConfiguration("gripper_mapping"),
-                "run_foxglove_bridge_on_target": LaunchConfiguration(
-                    "run_foxglove_bridge_on_target"
-                ),
-                "foxglove_bridge_port": LaunchConfiguration("foxglove_bridge_port"),
-                "foxglove_best_effort_qos_topic_whitelist": LaunchConfiguration(
-                    "foxglove_best_effort_qos_topic_whitelist"
-                ),
             }.items(),
         )
     )
@@ -781,24 +775,6 @@ def generate_launch_description():
                 "gripper_mapping",
                 default_value="rh56e2_gripper_joint_mapping_3finger.yaml",
                 description="Gripper-to-joint mapping YAML resolved from dexhand_utils/config.",
-            ),
-            DeclareLaunchArgument(
-                "run_foxglove_bridge_on_target",
-                default_value="true",
-                description="Start foxglove_bridge on this target.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_bridge_port",
-                default_value="8765",
-                description="WebSocket port used by the target foxglove_bridge.",
-            ),
-            DeclareLaunchArgument(
-                "foxglove_best_effort_qos_topic_whitelist",
-                default_value='[".*image_raw.*", ".*compressed_video.*"]',
-                description=(
-                    "Python/JSON list of regexes for Foxglove BEST_EFFORT topic "
-                    "subscriptions."
-                ),
             ),
             # --- R365 WHIP + Foxglove compressed streaming ---
             DeclareLaunchArgument(
