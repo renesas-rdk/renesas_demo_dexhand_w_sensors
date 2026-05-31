@@ -47,7 +47,6 @@ def launch_setup(context, *args, **kwargs):
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
     soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
     camera_image_qos_reliability = LaunchConfiguration("camera_image_qos_reliability").perform(context)
-    hand_camera_throttle_fps = LaunchConfiguration("hand_camera_throttle_fps")
     soft_objects_camera_throttle_fps = LaunchConfiguration("soft_objects_camera_throttle_fps")
     gesture_config_file = LaunchConfiguration("gesture_config_file").perform(context)
     event_topic = LaunchConfiguration("event_topic").perform(context)
@@ -101,8 +100,9 @@ def launch_setup(context, *args, **kwargs):
             ],
         )
 
-    # 2. Camera nodes. AI input streams are throttled before inference to
-    # reduce DRP-AI contention between the two models.
+    # 2. Camera nodes. The hand AI consumes the full-rate camera topic with
+    # best-effort depth-1 QoS and drops internally while busy. The soft-objects
+    # branch still uses an explicit throttle before inference.
     nodes.append(
         Node(
             package="v4l2_camera",
@@ -150,14 +150,6 @@ def launch_setup(context, *args, **kwargs):
 
     nodes.append(
         make_image_throttle_node(
-            name="hand_camera_throttle",
-            input_topic="/hand_camera/image_raw",
-            fps=hand_camera_throttle_fps,
-            output_topic="/hand_camera/image_raw_debug",
-        )
-    )
-    nodes.append(
-        make_image_throttle_node(
             name="soft_objects_camera_throttle",
             input_topic="/soft_objects_camera/image_raw_full_rate",
             fps=soft_objects_camera_throttle_fps,
@@ -189,7 +181,7 @@ def launch_setup(context, *args, **kwargs):
                         }
                     ],
                     remappings=[
-                        ("/image_raw", "/hand_camera/image_raw_debug"),
+                        ("/image_raw", "/hand_camera/image_raw"),
                         ("/bounding_box", "/hand_landmark_estimation/bounding_box"),
                         ("/hand_landmarks", HAND_LANDMARKS_TOPIC),
                         ("/inference_timing", "/hand_landmark_estimation/inference_timing"),
@@ -414,13 +406,6 @@ def generate_launch_description():
                 "camera_image_qos_reliability",
                 default_value="best_effort",
                 description="QoS reliability for v4l2_camera image publishers.",
-            ),
-            DeclareLaunchArgument(
-                "hand_camera_throttle_fps",
-                default_value="10.0",
-                description=(
-                    "Throttle rate for the shared hand-camera stream used by AI and Foxglove."
-                ),
             ),
             DeclareLaunchArgument(
                 "soft_objects_camera_throttle_fps",
