@@ -1,0 +1,475 @@
+{
+  "configById": {
+    "Plot!40xad8f": {
+      "foxglovePanelTitle": "Joint Position",
+      "paths": [
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"thumb_proximal_yaw_joint\"}.position",
+          "enabled": true,
+          "label": "thumb_yaw",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"thumb_proximal_pitch_joint\"}.position",
+          "enabled": true,
+          "label": "thumb_pitch",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"index_proximal_joint\"}.position",
+          "enabled": true,
+          "label": "index",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"middle_proximal_joint\"}.position",
+          "enabled": true,
+          "label": "middle",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"ring_proximal_joint\"}.position",
+          "enabled": true,
+          "label": "ring",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"pinky_proximal_joint\"}.position",
+          "enabled": true,
+          "label": "pinky",
+          "timestampMethod": "receiveTime"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": true,
+      "isSynced": false,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240
+    },
+    "Plot!3r8dc1d": {
+      "foxglovePanelTitle": "Joint Force",
+      "paths": [
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"thumb_proximal_yaw_joint\"}.force",
+          "enabled": true,
+          "label": "thumb_yaw",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"thumb_proximal_pitch_joint\"}.force",
+          "enabled": true,
+          "label": "thumb_pitch",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"index_proximal_joint\"}.force",
+          "enabled": true,
+          "label": "index",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"middle_proximal_joint\"}.force",
+          "enabled": true,
+          "label": "middle",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"ring_proximal_joint\"}.force",
+          "enabled": true,
+          "label": "ring",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/inspire_hand/joints.joints[:]{name==\"pinky_proximal_joint\"}.force",
+          "enabled": true,
+          "label": "pinky",
+          "timestampMethod": "receiveTime"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": true,
+      "isSynced": false,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240
+    },
+    "Plot!1gerzf5": {
+      "foxglovePanelTitle": "Tactile Pad Amplitude",
+      "paths": [
+        {
+          "value": "/tactile_glove/pads.pads[:]{name==\"palm\"}.amplitude",
+          "enabled": true,
+          "label": "palm",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/tactile_glove/pads.pads[:]{name==\"thumb\"}.amplitude",
+          "enabled": true,
+          "label": "thumb",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/tactile_glove/pads.pads[:]{name==\"index\"}.amplitude",
+          "enabled": true,
+          "label": "index",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/tactile_glove/pads.pads[:]{name==\"middle\"}.amplitude",
+          "enabled": true,
+          "label": "middle",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/tactile_glove/pads.pads[:]{name==\"ring\"}.amplitude",
+          "enabled": true,
+          "label": "ring",
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/tactile_glove/pads.pads[:]{name==\"pinky\"}.amplitude",
+          "enabled": true,
+          "label": "pinky",
+          "timestampMethod": "receiveTime"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": true,
+      "isSynced": false,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240
+    },
+    "foxglove-dexhand-panels.Dexterous Hand Console!2jdcple": {
+      "positions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "liveMode": true
+    },
+    "foxglove-dexhand-panels.Dexterous Hand Tactile Pads!2r1emv3": {
+      "fakePads": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "foxglove-dexhand-panels.Dexterous Hand Gripper!12o0oxr": {
+      "gripperPosition": 0.02,
+      "liveMode": true
+    },
+    "foxglove-dexhand-panels.Dexterous Hand Force!3hnbtcj": {
+      "thresholds": [
+        600,
+        500,
+        450,
+        450,
+        300,
+        200
+      ]
+    },
+    "3D!5hprbx": {
+      "cameraState": {
+        "perspective": true,
+        "distance": 0.8753261807520772,
+        "phi": 73.43763998751768,
+        "thetaOffset": -98.78016727698825,
+        "targetOffset": [
+          -0.4457276351852467,
+          -0.051001667644570106,
+          7.32010088737519e-19
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-none",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "transforms": {
+          "editable": false,
+          "showLabel": false,
+          "labelSize": 0.06,
+          "lineWidth": 1,
+          "visible": false,
+          "axisSize": 0.05
+        }
+      },
+      "transforms": {
+        "frame:thumb_distal": {
+          "visible": true
+        },
+        "frame:thumb_force_sensor_3": {
+          "visible": true
+        },
+        "frame:thumb_force_sensor_4": {
+          "visible": true
+        }
+      },
+      "topics": {
+        "/robot_description": {
+          "visible": true
+        },
+        "/foxglove/tactile_pad_visibility": {
+          "visible": true
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "f512ec82-367b-4004-a84d-17320938a01b",
+          "layerId": "foxglove.Grid",
+          "size": 2,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "7975a5bb-b268-4159-8b37-450138690126": {
+          "displayMode": "auto",
+          "fallbackColor": "#ffffff",
+          "showAxis": false,
+          "showOutlines": true,
+          "visible": true,
+          "frameLocked": true,
+          "instanceId": "7975a5bb-b268-4159-8b37-450138690126",
+          "label": "URDF",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/robot_description",
+          "framePrefix": "",
+          "order": 1,
+          "links": {
+            "palm_force_sensor": {
+              "visible": true
+            }
+          },
+          "axisScale": 1,
+          "opacity": 1
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "followTf": "world",
+      "synchronize": false
+    },
+    "Image!3qawqyo": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/soft_objects_camera/compressed_video",
+        "annotations": {
+          "/hand_inference_timing_visualization": {
+            "visible": false
+          },
+          "/landmarks_visualization": {
+            "visible": false
+          },
+          "/soft_obj_bbox_visualization": {
+            "visible": false
+          },
+          "/soft_obj_inference_timing_visualization": {
+            "visible": true
+          }
+        }
+      }
+    },
+    "Image!3uluklg": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/hand_camera/compressed_video",
+        "annotations": {
+          "/hand_inference_timing_visualization": {
+            "visible": true
+          },
+          "/landmarks_visualization": {
+            "visible": false
+          }
+        }
+      }
+    },
+    "Tab!29bfklk": {
+      "activeTabIdx": 1,
+      "tabs": [
+        {
+          "title": "Joint Position",
+          "layout": "Plot!40xad8f"
+        },
+        {
+          "title": "Joint Force",
+          "layout": "Plot!3r8dc1d"
+        },
+        {
+          "title": "Tactile Pad Amplitude",
+          "layout": "Plot!1gerzf5"
+        },
+        {
+          "title": "Hand Joint Control",
+          "layout": "foxglove-dexhand-panels.Dexterous Hand Console!2jdcple"
+        },
+        {
+          "title": "Tactile Pads",
+          "layout": "foxglove-dexhand-panels.Dexterous Hand Tactile Pads!2r1emv3"
+        },
+        {
+          "title": "Hand Gripper",
+          "layout": "foxglove-dexhand-panels.Dexterous Hand Gripper!12o0oxr"
+        }
+      ]
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {
+    "cf2023d4-f69a-4cdf-974d-a8a8e67dc952": {
+      "sourceCode": "import { Message, Time } from \"./types.ts\";\n\n// Foxglove user script: drive per-pad force-sensor cube visibility from\n// `/tactile_glove_state_broadcaster/{names,values}` (control_msgs/Keys and\n// control_msgs/Float64Values respectively). Each pad's `glove_pad_<part>/contact`\n// state interface gates the corresponding cube; value > 0.5 means show.\n// The index sensor mesh has different local axes on left and right hands, so\n// `/robot_description` is used to select the correct overlay dimensions.\n\ntype KeysMsg = { keys: string[] };\ntype Float64Values = {\n  values: number[];\n  header?: { stamp?: Time };\n};\ntype StringMsg = { data: string };\n\ntype InputEvent =\n  | { topic: \"/tactile_glove_state_broadcaster/names\"; message: KeysMsg; receiveTime?: Time }\n  | { topic: \"/tactile_glove_state_broadcaster/values\"; message: Float64Values; receiveTime?: Time }\n  | { topic: \"/robot_description\"; message: StringMsg; receiveTime?: Time };\n\ntype Vec3 = { x: number; y: number; z: number };\ntype SensorCfg = { part: string; frame: string; id: string; size: Vec3 };\n\nconst RIGHT_INDEX_SIZE: Vec3 = { x: 0.011,  y: 0.016, z: 0.0005 };\nconst LEFT_INDEX_SIZE: Vec3 = { x: 0.0005, y: 0.016, z: 0.011  };\n\n// Per-sensor config. Sizes match the STL bounding box of the corresponding\n// link, with thickness collapsed to 0.5 mm for a thin overlay. Right hand is\n// the launch default; the index size is adjusted for left-hand URDFs below.\nconst SENSORS: SensorCfg[] = [\n  { part: \"palm\",   frame: \"palm_force_sensor\",     id: \"palm_force_sensor_visual\",     size: { x: 0.05,   y: 0.03,  z: 0.0005 } },\n  { part: \"thumb\",  frame: \"thumb_force_sensor_3\",  id: \"thumb_force_sensor_3_visual\",  size: { x: 0.011,  y: 0.018, z: 0.0005 } },\n  { part: \"index\",  frame: \"index_force_sensor_2\", id: \"index_force_sensor_2_visual\",  size: RIGHT_INDEX_SIZE },\n  { part: \"middle\", frame: \"middle_force_sensor_2\", id: \"middle_force_sensor_2_visual\", size: { x: 0.011,  y: 0.015, z: 0.0005 } },\n  { part: \"ring\",   frame: \"ring_force_sensor_2\",  id: \"ring_force_sensor_2_visual\",   size: { x: 0.012,  y: 0.016, z: 0.0005 } },\n  { part: \"pinky\",  frame: \"pinky_force_sensor_2\", id: \"pinky_force_sensor_2_visual\",  size: { x: 0.012,  y: 0.017, z: 0.0005 } },\n];\n\ntype Output = Message<\"foxglove.SceneUpdate\">;\n\nexport const inputs = [\n  \"/robot_description\",\n  \"/tactile_glove_state_broadcaster/names\",\n  \"/tactile_glove_state_broadcaster/values\",\n];\nexport const output = \"/foxglove/tactile_pad_visibility\";\n\n// Module-level state so the index map persists across calls (the `names` topic\n// is transient-local and only delivers once when the data source is opened).\nlet contactIndexByPart: { [part: string]: number } = {};\nlet indexSize: Vec3 = RIGHT_INDEX_SIZE;\n\nfunction stampFrom(event: InputEvent): Time {\n  if (event.topic === \"/tactile_glove_state_broadcaster/values\") {\n    return event.message.header?.stamp ?? event.receiveTime ?? { sec: 0, nsec: 0 };\n  }\n  return event.receiveTime ?? { sec: 0, nsec: 0 };\n}\n\nfunction identityQuat() {\n  return { x: 0, y: 0, z: 0, w: 1 };\n}\n\nfunction emptyOutput(): Output {\n  return { deletions: [], entities: [] };\n}\n\nfunction updateIndexSizeFromRobotDescription(urdf: string) {\n  if (urdf.includes(\"left_index_force_sensor_2\")) {\n    indexSize = LEFT_INDEX_SIZE;\n  } else if (urdf.includes(\"right_index_force_sensor_2\")) {\n    indexSize = RIGHT_INDEX_SIZE;\n  }\n}\n\nfunction sizeFor(sensor: SensorCfg): Vec3 {\n  return sensor.part === \"index\" ? indexSize : sensor.size;\n}\n\nexport default function script(event: InputEvent): Output {\n  if (event.topic === \"/robot_description\") {\n    updateIndexSizeFromRobotDescription(event.message.data ?? \"\");\n    return emptyOutput();\n  }\n\n  if (event.topic === \"/tactile_glove_state_broadcaster/names\") {\n    const next: { [part: string]: number } = {};\n    for (const s of SENSORS) {\n      const key = `glove_pad_${s.part}/contact`;\n      const i = event.message.keys.indexOf(key);\n      if (i >= 0) next[s.part] = i;\n    }\n    contactIndexByPart = next;\n    return emptyOutput();\n  }\n\n  // /tactile_glove_state_broadcaster/values\n  const stamp = stampFrom(event);\n  const values = event.message.values ?? [];\n  const deletions: Output[\"deletions\"] = [];\n  const entities: Output[\"entities\"] = [];\n\n  for (const s of SENSORS) {\n    const idx = contactIndexByPart[s.part];\n    const contact = idx !== undefined && values[idx] !== undefined && values[idx] > 0.5;\n\n    if (!contact) {\n      deletions.push({\n        timestamp: stamp,\n        type: 0, // MATCHING_ID\n        id: s.id,\n      });\n      continue;\n    }\n\n    entities.push({\n      timestamp: stamp,\n      frame_id: s.frame,\n      id: s.id,\n      lifetime: { sec: 0, nsec: 0 },\n      frame_locked: true,\n\n      metadata: [],\n      arrows: [],\n      spheres: [],\n      cylinders: [],\n      lines: [],\n      triangles: [],\n      models: [],\n\n      cubes: [\n        {\n          pose: {\n            position: { x: 0.0, y: 0.0, z: 0.0 },\n            orientation: identityQuat(),\n          },\n          size: sizeFor(s),\n          color: { r: 0.9, g: 0.2, b: 0.2, a: 0.9 },\n        },\n      ],\n\n      texts: [],\n    });\n  }\n\n  return { deletions, entities };\n}\n",
+      "name": "toggle_tictile_pad_visibility"
+    }
+  },
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": {
+      "first": "foxglove-dexhand-panels.Dexterous Hand Force!3hnbtcj",
+      "second": "3D!5hprbx",
+      "direction": "column"
+    },
+    "second": {
+      "direction": "column",
+      "first": {
+        "first": "Image!3qawqyo",
+        "second": "Image!3uluklg",
+        "direction": "row",
+        "splitPercentage": 50.151266482678224
+      },
+      "second": "Tab!29bfklk",
+      "splitPercentage": 50.02854062281982
+    },
+    "splitPercentage": 31.71428571428571
+  }
+}
