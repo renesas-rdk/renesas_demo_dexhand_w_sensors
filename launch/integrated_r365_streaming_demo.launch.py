@@ -411,7 +411,7 @@ def launch_setup(context, *args, **kwargs):
                     name="hand_landmark_estimation",
                     parameters=[
                         {
-                            "confidence_threshold": 0.85,
+                            "confidence_threshold": 0.7,
                             "landmark_model_type": landmark_model_type,
                             "smoothing_enabled": True,
                             "smoothing_factor": 0.4,
