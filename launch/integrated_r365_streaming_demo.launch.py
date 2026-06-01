@@ -17,9 +17,19 @@ perception demos into one graph without duplicating shared components:
     - one composable AI container with hand landmarks and soft-object detection
     - one set of Foxglove overlay helper nodes
     - one foxglove_bridge instance from the shared hand/glove bringup
+
+R365 streaming uses the same full-rate camera frames for WHIP and Foxglove:
+
+    - each USB camera is opened once by v4l2_camera_node
+    - hand-landmark AI consumes the full-rate hand camera with depth-1 QoS
+    - soft-object AI receives an explicitly throttled raw-image branch
+    - each image_to_gst_node overlays the latest AI annotations locally
+    - each channel is encoded once, then split to WHIP and CompressedVideo
 """
 
 import os
+import socket
+from urllib.parse import urlparse
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -39,88 +49,211 @@ from launch_ros.parameter_descriptions import ParameterValue
 GRIPPER_COMMAND_TOPIC = "gripper_command"
 HAND_LANDMARKS_TOPIC = "/hand_landmark_estimation/hand_landmarks"
 SOFT_OBJECTS_BBOX_TOPIC = "/soft_objects_detection/bounding_box"
+STREAMING_ENV_FILE = "/etc/r365-streaming/streaming.env"
+STUNNEL_SERVICE_NAME = "r365-whip-stunnel.service"
+LOCAL_PROXY_HOSTS = {"127.0.0.1", "localhost", "::1"}
+TRUE_LAUNCH_VALUES = {"1", "true", "yes", "on"}
+FALSE_LAUNCH_VALUES = {"0", "false", "no", "off"}
 
 
-def _rzv2h_gst_pipeline(camera_device):
-    encoder_pipeline = [
-        "omxh264enc control-rate=2 target-bitrate=2500000",
-        "interval-intraframes=30 periodicity-idr=2",
-        "min-force-key-unit-interval=10000000000 use-dmabuf=true !",
-        "video/x-h264,profile=(string)high,level=(string)4 !",
-        "h264parse config-interval=-1 !",
-        "video/x-h264,stream-format=byte-stream,alignment=au !",
-    ]
-    source_pipeline = [
-        f"v4l2src device={camera_device} io-mode=mmap do-timestamp=true !",
-        "video/x-raw,format=YUY2,width=640,height=480,framerate=30/1 !",
-    ]
-    raw_sink_pipeline = [
-        "video/x-raw,format=YUY2,width=640,height=480 !",
-        "appsink name=raw_image_sink sync=false emit-signals=false max-buffers=2 drop=true",
-    ]
-    compressed_sink_pipeline = [
+def _read_streaming_env():
+    values = {}
+    try:
+        with open(STREAMING_ENV_FILE, "r", encoding="utf-8") as env_file:
+            for raw_line in env_file:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip().strip("\"'")
+    except FileNotFoundError:
+        pass
+    return values
+
+
+def _resolve_channel_id(context, launch_arg_name):
+    channel_id = LaunchConfiguration(launch_arg_name).perform(context).strip()
+    if not channel_id.isdigit() or int(channel_id) < 1:
+        raise RuntimeError(f"{launch_arg_name} must be a positive integer.")
+    return str(int(channel_id))
+
+
+def _resolve_positive_int(context, launch_arg_name):
+    value = int(LaunchConfiguration(launch_arg_name).perform(context))
+    if value <= 0:
+        raise RuntimeError(f"{launch_arg_name} must be a positive integer.")
+    return value
+
+
+def _as_bool(context, launch_arg_name):
+    value = LaunchConfiguration(launch_arg_name).perform(context).strip().lower()
+    if value in TRUE_LAUNCH_VALUES:
+        return True
+    if value in FALSE_LAUNCH_VALUES:
+        return False
+    raise RuntimeError(f"{launch_arg_name} must be one of true/false, yes/no, on/off, or 1/0.")
+
+
+def _format_whip_endpoint(device_uuid, proxy_port, channel_id):
+    return f"http://127.0.0.1:{proxy_port}/video/push/{device_uuid}_ch{channel_id}/whip"
+
+
+def _resolve_whip_endpoint(context, endpoint_arg_name, channel_arg_name):
+    whip_endpoint = LaunchConfiguration(endpoint_arg_name).perform(context).strip()
+    if whip_endpoint:
+        return whip_endpoint
+
+    channel_id = _resolve_channel_id(context, channel_arg_name)
+    values = _read_streaming_env()
+    device_uuid = values.get("DEVICE_UUID", "").strip()
+    proxy_port = values.get("WHIP_PROXY_PORT", "18443").strip()
+    if device_uuid:
+        return _format_whip_endpoint(device_uuid, proxy_port, channel_id)
+
+    raise RuntimeError(
+        f"No {endpoint_arg_name} was provided and DEVICE_UUID is missing from "
+        f"{STREAMING_ENV_FILE}. Start the proxy first with: "
+        f"sudo systemctl start {STUNNEL_SERVICE_NAME}"
+    )
+
+
+def _check_local_whip_proxy(whip_endpoint):
+    parsed = urlparse(whip_endpoint)
+    host = parsed.hostname
+    if host not in LOCAL_PROXY_HOSTS:
+        return
+
+    port = parsed.port
+    if port is None:
+        port = 443 if parsed.scheme == "https" else 80
+
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return
+    except OSError as exc:
+        raise RuntimeError(
+            f"WHIP endpoint resolves to local proxy {host}:{port}, but that port "
+            f"is not accepting connections: {exc}. Start the proxy first with: "
+            f"sudo systemctl start {STUNNEL_SERVICE_NAME}"
+        ) from exc
+
+
+def _build_shared_whip_foxglove_pipeline(whip_endpoint, target_bitrate):
+    encoder = (
+        f"omxh264enc control-rate=2 target-bitrate={target_bitrate} "
+        "interval-intraframes=15 periodicity-idr=1 "
+        "min-force-key-unit-interval=10000000000 use-dmabuf=true !"
+    )
+
+    pipeline = [
+        "queue leaky=downstream max-size-buffers=2 !",
         "vspmfilter dmabuf-use=true !",
         "video/x-raw,format=NV12,width=640,height=480 !",
-        *encoder_pipeline,
-        "appsink name=compressed_video_sink sync=false emit-signals=false max-buffers=2 drop=true",
+        encoder,
+        "video/x-h264,profile=(string)high,level=(string)4 !",
+        "tee name=encoded",
     ]
 
-    return " ".join(
+    if whip_endpoint:
+        pipeline.extend(
+            [
+                "encoded. ! queue leaky=downstream max-size-buffers=2 !",
+                "h264parse config-interval=-1 !",
+                "video/x-h264,stream-format=avc,alignment=au !",
+                "whipclientsink congestion-control=disabled "
+                f"signaller::whip-endpoint={whip_endpoint}",
+            ]
+        )
+
+    pipeline.extend(
         [
-            *source_pipeline,
-            "tee name=split",
-            "split. ! queue leaky=downstream max-size-buffers=2 !",
-            *raw_sink_pipeline,
-            "split. ! queue leaky=downstream max-size-buffers=2 !",
-            *compressed_sink_pipeline,
+            "encoded. ! queue leaky=downstream max-size-buffers=2 !",
+            "h264parse config-interval=-1 !",
+            "video/x-h264,stream-format=byte-stream,alignment=au !",
+            "appsink name=compressed_video_sink sync=false emit-signals=false max-buffers=2 drop=true",
         ]
     )
+    return " ".join(pipeline)
 
 
-def _make_gst_camera_node(
-    name,
-    camera_device,
-    image_topic,
-    compressed_video_topic,
-    qos_reliability,
-    frame_id,
-):
-    return Node(
-        package="ros_gst_image_bridge",
-        executable="gst_camera_node",
-        name=name,
-        output="screen",
-        parameters=[
-            {
-                "image_topic": image_topic,
-                "compressed_video_topic": compressed_video_topic,
-                "gst_pipeline": _rzv2h_gst_pipeline(camera_device),
-                "image_encoding": "auto",
-                "compressed_video_format": "h264",
-                "frame_id": frame_id,
-                "qos_reliability": qos_reliability,
-                "qos_depth": 1,
-                "max_buffers": 2,
-                "use_gst_timestamps": True,
-                "publish_image": True,
-                "publish_compressed_video": True,
-            }
-        ],
-    )
+def _normalize_absolute_topic(topic):
+    if topic.startswith("/"):
+        return topic
+    return f"/{topic}"
+
+
+def _camera_qos_overrides(topic, qos_reliability):
+    absolute_topic = _normalize_absolute_topic(topic)
+    return {
+        f"qos_overrides.{absolute_topic}.publisher.reliability": qos_reliability,
+        f"qos_overrides.{absolute_topic}.publisher.history": "keep_last",
+        f"qos_overrides.{absolute_topic}.publisher.depth": 1,
+    }
 
 
 def launch_setup(context, *args, **kwargs):
     landmark_model_type = LaunchConfiguration("landmark_model_type")
-    hand_video_device = LaunchConfiguration("hand_video_device").perform(context)
+    hand_video_device = LaunchConfiguration("hand_video_device")
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
-    soft_objects_video_device = LaunchConfiguration("soft_objects_video_device").perform(context)
+    soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
     camera_image_qos_reliability = LaunchConfiguration("camera_image_qos_reliability").perform(context)
     soft_objects_camera_ai_fps = LaunchConfiguration("soft_objects_camera_ai_fps")
     gesture_config_file = LaunchConfiguration("gesture_config_file").perform(context)
     event_topic = LaunchConfiguration("event_topic").perform(context)
     force_threshold_config = LaunchConfiguration("force_threshold_config").perform(context)
 
-    nodes = []
+    ch1_compressed_video_topic = LaunchConfiguration("ch1_compressed_video_topic").perform(context)
+    ch1_framerate = LaunchConfiguration("ch1_framerate").perform(context)
+    ch1_max_input_framerate = float(
+        LaunchConfiguration("ch1_max_input_framerate").perform(context)
+    )
+    ch1_target_bitrate = _resolve_positive_int(context, "ch1_target_bitrate")
+    ch2_compressed_video_topic = LaunchConfiguration("ch2_compressed_video_topic").perform(context)
+    ch2_framerate = LaunchConfiguration("ch2_framerate").perform(context)
+    ch2_max_input_framerate = float(
+        LaunchConfiguration("ch2_max_input_framerate").perform(context)
+    )
+    ch2_target_bitrate = _resolve_positive_int(context, "ch2_target_bitrate")
+
+    enable_ch1_whip = _as_bool(context, "enable_ch1_whip")
+    enable_ch2_whip = _as_bool(context, "enable_ch2_whip")
+    overlay_max_annotation_age_ms = int(
+        LaunchConfiguration("overlay_max_annotation_age_ms").perform(context)
+    )
+    overlay_anti_aliasing = _as_bool(context, "overlay_anti_aliasing")
+    overlay_render_text = _as_bool(context, "overlay_render_text")
+
+    ch1_whip_endpoint = None
+    if enable_ch1_whip:
+        ch1_whip_endpoint = _resolve_whip_endpoint(
+            context, "ch1_whip_endpoint", "ch1_whip_channel_id"
+        )
+        _check_local_whip_proxy(ch1_whip_endpoint)
+
+    ch2_whip_endpoint = None
+    if enable_ch2_whip:
+        ch2_whip_endpoint = _resolve_whip_endpoint(
+            context, "ch2_whip_endpoint", "ch2_whip_channel_id"
+        )
+        _check_local_whip_proxy(ch2_whip_endpoint)
+
+    ch1_shared_pipeline = _build_shared_whip_foxglove_pipeline(
+        ch1_whip_endpoint,
+        ch1_target_bitrate,
+    )
+    ch2_shared_pipeline = _build_shared_whip_foxglove_pipeline(
+        ch2_whip_endpoint,
+        ch2_target_bitrate,
+    )
+
+    nodes = [
+        # The R365 graph has many separate processes and FastDDS' SHM
+        # transport hits open_and_lock_file failures on fastrtps_port* lock
+        # files when this many participants start at once on this target.
+        # Force UDPv4-only so all processes join the ROS graph reliably.
+        SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4"),
+        SetEnvironmentVariable("TVM_NUM_THREADS", "2"),
+    ]
 
     # 0. Hand + glove bringup. This starts controller_manager, controllers,
     # tactile_glove_state_broadcaster, hand_gripper_action_adapter, and the
@@ -141,17 +274,9 @@ def launch_setup(context, *args, **kwargs):
                 "glove_transport": LaunchConfiguration("glove_transport"),
                 "glove_calibration_file": LaunchConfiguration("glove_calibration_file"),
                 "gripper_mapping": LaunchConfiguration("gripper_mapping"),
-                "run_foxglove_bridge_on_target": LaunchConfiguration(
-                    "run_foxglove_bridge_on_target"
-                ),
-                "foxglove_best_effort_qos_topic_whitelist":
-                    '[".*image_raw.*", ".*compressed_video.*"]',
             }.items(),
         )
     )
-
-    # 1. TVM threads for DRP-AI inference.
-    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "2"))
 
     def make_image_throttle_node(name, input_topic, fps, output_topic):
         return Node(
@@ -170,27 +295,96 @@ def launch_setup(context, *args, **kwargs):
             ],
         )
 
-    # 2. Camera nodes. Raw image topics feed AI, while hardware-compressed
-    # video topics are consumed by Foxglove to reduce bandwidth and CPU load.
+    def make_whip_foxglove_stream_node(
+        name,
+        image_topic,
+        compressed_video_topic,
+        frame_id,
+        gst_pipeline,
+        framerate,
+        max_input_framerate,
+        overlay_annotation_topics,
+    ):
+        return Node(
+            package="ros_gst_image_bridge",
+            executable="image_to_gst_node",
+            name=name,
+            output="screen",
+            parameters=[
+                {
+                    "image_topic": image_topic,
+                    "compressed_video_topic": compressed_video_topic,
+                    "gst_pipeline": gst_pipeline,
+                    "compressed_sink_name": "compressed_video_sink",
+                    "compressed_video_format": "h264",
+                    "frame_id": frame_id,
+                    "framerate": framerate,
+                    "qos_reliability": camera_image_qos_reliability,
+                    "qos_depth": 1,
+                    "max_buffers": 2,
+                    "leaky_type": "downstream",
+                    "block": False,
+                    "buffer_allocator": "mmngr_dmabuf",
+                    "mmngr_pool_size": 4,
+                    "max_input_framerate": max_input_framerate,
+                    "publish_compressed_video": True,
+                    "overlay_annotation_topics": overlay_annotation_topics,
+                    "overlay_annotation_qos_reliability": "best_effort",
+                    "overlay_max_annotation_age_ms": overlay_max_annotation_age_ms,
+                    "overlay_anti_aliasing": overlay_anti_aliasing,
+                    "overlay_render_text": overlay_render_text,
+                }
+            ],
+        )
+
+    # 2. Camera nodes. The hand AI consumes the full-rate camera topic with
+    # best-effort depth-1 QoS and drops internally while busy. The soft-objects
+    # branch still uses an explicit throttle before inference.
     nodes.append(
-        _make_gst_camera_node(
+        Node(
+            package="v4l2_camera",
+            executable="v4l2_camera_node",
             name="hand_camera",
-            camera_device=hand_video_device,
-            image_topic="/hand_camera/image_raw",
-            compressed_video_topic="/hand_camera/compressed_video",
-            qos_reliability=camera_image_qos_reliability,
-            frame_id="hand_camera",
+            output="screen",
+            parameters=[
+                {
+                    "video_device": hand_video_device,
+                    "output_encoding": "yuv422_yuy2",
+                    "image_size": [640, 480],
+                    "exposure_dynamic_framerate": False,
+                    **_camera_qos_overrides(
+                        "/hand_camera/image_raw",
+                        camera_image_qos_reliability,
+                    ),
+                }
+            ],
+            remappings=[
+                ("/image_raw", "/hand_camera/image_raw"),
+            ],
         )
     )
 
     nodes.append(
-        _make_gst_camera_node(
+        Node(
+            package="v4l2_camera",
+            executable="v4l2_camera_node",
             name="soft_objects_camera",
-            camera_device=soft_objects_video_device,
-            image_topic="/soft_objects_camera/image_raw_full_rate",
-            compressed_video_topic="/soft_objects_camera/compressed_video",
-            qos_reliability=camera_image_qos_reliability,
-            frame_id="soft_objects_camera",
+            output="screen",
+            parameters=[
+                {
+                    "video_device": soft_objects_video_device,
+                    "output_encoding": "yuv422_yuy2",
+                    "image_size": [640, 480],
+                    "exposure_dynamic_framerate": False,
+                    **_camera_qos_overrides(
+                        "/soft_objects_camera/image_raw_full_rate",
+                        camera_image_qos_reliability,
+                    ),
+                }
+            ],
+            remappings=[
+                ("/image_raw", "/soft_objects_camera/image_raw_full_rate"),
+            ],
         )
     )
 
@@ -199,7 +393,7 @@ def launch_setup(context, *args, **kwargs):
             name="soft_objects_camera_throttle",
             input_topic="/soft_objects_camera/image_raw_full_rate",
             fps=soft_objects_camera_ai_fps,
-            output_topic="/soft_objects_camera/image_raw",
+            output_topic="/soft_objects_camera/image_raw_debug",
         )
     )
 
@@ -217,12 +411,12 @@ def launch_setup(context, *args, **kwargs):
                     name="hand_landmark_estimation",
                     parameters=[
                         {
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.85,
                             "landmark_model_type": landmark_model_type,
                             "smoothing_enabled": True,
-                            "smoothing_factor": 0.6,
-                            "bbox_expansion_scale": 1.5,
-                            "bbox_size_threshold": 32,
+                            "smoothing_factor": 0.4,
+                            "bbox_expansion_scale": 1.4,
+                            "bbox_size_threshold": 64,
                             "image_qos_reliability": "best_effort",
                         }
                     ],
@@ -241,13 +435,13 @@ def launch_setup(context, *args, **kwargs):
                         {
                             "model_type": soft_objects_model_type,
                             "processing_queue_size": 1,
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.85,
                             "iou_threshold": 0.45,
                             "image_qos_reliability": "best_effort",
                         }
                     ],
                     remappings=[
-                        ("/image_raw", "/soft_objects_camera/image_raw"),
+                        ("/image_raw", "/soft_objects_camera/image_raw_debug"),
                         ("/bounding_box", SOFT_OBJECTS_BBOX_TOPIC),
                         ("/inference_timing", "/soft_objects_detection/inference_timing"),
                     ],
@@ -409,6 +603,38 @@ def launch_setup(context, *args, **kwargs):
         ]
     )
 
+    # 8. Shared R365 WHIP + Foxglove compressed-video output. Each stream uses
+    # the full-rate raw camera topic and overlays the latest low-rate AI
+    # annotations inside image_to_gst_node before one hardware H.264 encode.
+    nodes.extend(
+        [
+            make_whip_foxglove_stream_node(
+                name="ch1_r365_whip_foxglove",
+                image_topic="/hand_camera/image_raw",
+                compressed_video_topic=ch1_compressed_video_topic,
+                frame_id="hand_camera",
+                gst_pipeline=ch1_shared_pipeline,
+                framerate=ch1_framerate,
+                max_input_framerate=ch1_max_input_framerate,
+                overlay_annotation_topics=[
+                    "/landmarks_visualization",
+                ],
+            ),
+            make_whip_foxglove_stream_node(
+                name="ch2_r365_whip_foxglove",
+                image_topic="/soft_objects_camera/image_raw_full_rate",
+                compressed_video_topic=ch2_compressed_video_topic,
+                frame_id="soft_objects_camera",
+                gst_pipeline=ch2_shared_pipeline,
+                framerate=ch2_framerate,
+                max_input_framerate=ch2_max_input_framerate,
+                overlay_annotation_topics=[
+                    "/soft_obj_bbox_visualization",
+                ],
+            ),
+        ]
+    )
+
     return nodes
 
 
@@ -451,12 +677,15 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "camera_image_qos_reliability",
                 default_value="best_effort",
-                description="QoS reliability for camera publishers and throttle nodes.",
+                description="QoS reliability for v4l2_camera image publishers.",
             ),
             DeclareLaunchArgument(
                 "soft_objects_camera_ai_fps",
-                default_value="2.0",
-                description="Throttle rate for /soft_objects_camera/image_raw used by AI.",
+                default_value="5.0",
+                description=(
+                    "Throttle rate for the soft-objects AI branch. The streamed "
+                    "video still uses the full-rate raw camera topic."
+                ),
             ),
             # --- Hand landmark teleoperation ---
             DeclareLaunchArgument(
@@ -547,10 +776,114 @@ def generate_launch_description():
                 default_value="rh56e2_gripper_joint_mapping_3finger.yaml",
                 description="Gripper-to-joint mapping YAML resolved from dexhand_utils/config.",
             ),
+            # --- R365 WHIP + Foxglove compressed streaming ---
             DeclareLaunchArgument(
-                "run_foxglove_bridge_on_target",
+                "ch1_whip_channel_id",
+                default_value="1",
+                description="WHIP channel suffix for ch1, the hand-camera stream.",
+            ),
+            DeclareLaunchArgument(
+                "ch2_whip_channel_id",
+                default_value="2",
+                description="WHIP channel suffix for ch2, the soft-objects camera stream.",
+            ),
+            DeclareLaunchArgument(
+                "ch1_whip_endpoint",
+                default_value="",
+                description=(
+                    "Optional explicit WHIP endpoint for ch1, the hand-camera stream. "
+                    "When empty, build it from DEVICE_UUID and WHIP_PROXY_PORT in "
+                    f"{STREAMING_ENV_FILE}."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "ch2_whip_endpoint",
+                default_value="",
+                description=(
+                    "Optional explicit WHIP endpoint for ch2, the soft-objects stream. "
+                    "When empty, build it from DEVICE_UUID and WHIP_PROXY_PORT in "
+                    f"{STREAMING_ENV_FILE}."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "enable_ch1_whip",
                 default_value="true",
-                description="Start foxglove_bridge on this target.",
+                description=(
+                    "Add a WHIP branch to ch1. The ch1 CompressedVideo topic is "
+                    "published regardless."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "enable_ch2_whip",
+                default_value="true",
+                description=(
+                    "Add a WHIP branch to ch2. The ch2 CompressedVideo topic is "
+                    "published regardless."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "ch1_compressed_video_topic",
+                default_value="/hand_camera/compressed_video",
+                description="Foxglove CompressedVideo topic for ch1.",
+            ),
+            DeclareLaunchArgument(
+                "ch2_compressed_video_topic",
+                default_value="/soft_objects_camera/compressed_video",
+                description="Foxglove CompressedVideo topic for ch2.",
+            ),
+            DeclareLaunchArgument(
+                "overlay_max_annotation_age_ms",
+                default_value="1000",
+                description=(
+                    "Maximum age for reusing low-rate AI annotations on the "
+                    "full-rate encoded streams. Use -1 to keep the latest overlay."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "overlay_anti_aliasing",
+                default_value="false",
+                description="Enable smoother but slower overlay drawing.",
+            ),
+            DeclareLaunchArgument(
+                "overlay_render_text",
+                default_value="true",
+                description="Enable overlay text drawing on the encoded streams.",
+            ),
+            DeclareLaunchArgument(
+                "ch1_framerate",
+                default_value="30/1",
+                description="Nominal framerate for ch1 encoded stream.",
+            ),
+            DeclareLaunchArgument(
+                "ch1_max_input_framerate",
+                default_value="0.0",
+                description=(
+                    "Maximum input framerate accepted by the ch1 stream node. "
+                    "0.0 disables input throttling."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "ch1_target_bitrate",
+                default_value="1500000",
+                description="Target bitrate in bits/s for ch1 hardware encode.",
+            ),
+            DeclareLaunchArgument(
+                "ch2_framerate",
+                default_value="30/1",
+                description="Nominal framerate for ch2 encoded stream.",
+            ),
+            DeclareLaunchArgument(
+                "ch2_max_input_framerate",
+                default_value="0.0",
+                description=(
+                    "Maximum input framerate accepted by the ch2 stream node. "
+                    "0.0 disables input throttling."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "ch2_target_bitrate",
+                default_value="1500000",
+                description="Target bitrate in bits/s for ch2 hardware encode.",
             ),
             OpaqueFunction(function=launch_setup),
         ]

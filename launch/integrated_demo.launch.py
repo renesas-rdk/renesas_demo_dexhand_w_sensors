@@ -47,9 +47,7 @@ def launch_setup(context, *args, **kwargs):
     soft_objects_model_type = LaunchConfiguration("soft_objects_model_type")
     soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
     camera_image_qos_reliability = LaunchConfiguration("camera_image_qos_reliability").perform(context)
-    soft_objects_camera_ai_fps = LaunchConfiguration("soft_objects_camera_ai_fps")
-    hand_camera_debug_fps = LaunchConfiguration("hand_camera_debug_fps")
-    soft_objects_camera_debug_fps = LaunchConfiguration("soft_objects_camera_debug_fps")
+    soft_objects_camera_throttle_fps = LaunchConfiguration("soft_objects_camera_throttle_fps")
     gesture_config_file = LaunchConfiguration("gesture_config_file").perform(context)
     event_topic = LaunchConfiguration("event_topic").perform(context)
     force_threshold_config = LaunchConfiguration("force_threshold_config").perform(context)
@@ -102,8 +100,9 @@ def launch_setup(context, *args, **kwargs):
             ],
         )
 
-    # 2. Camera nodes. The soft-object camera is throttled before AI inference
-    # to reduce DRP-AI contention with hand landmark estimation.
+    # 2. Camera nodes. The hand AI consumes the full-rate camera topic with
+    # best-effort depth-1 QoS and drops internally while busy. The soft-objects
+    # branch still uses an explicit throttle before inference.
     nodes.append(
         Node(
             package="v4l2_camera",
@@ -153,23 +152,7 @@ def launch_setup(context, *args, **kwargs):
         make_image_throttle_node(
             name="soft_objects_camera_throttle",
             input_topic="/soft_objects_camera/image_raw_full_rate",
-            fps=soft_objects_camera_ai_fps,
-            output_topic="/soft_objects_camera/image_raw",
-        )
-    )
-    nodes.append(
-        make_image_throttle_node(
-            name="hand_camera_debug_throttle",
-            input_topic="/hand_camera/image_raw",
-            fps=hand_camera_debug_fps,
-            output_topic="/hand_camera/image_raw_debug",
-        )
-    )
-    nodes.append(
-        make_image_throttle_node(
-            name="soft_objects_camera_debug_throttle",
-            input_topic="/soft_objects_camera/image_raw_full_rate",
-            fps=soft_objects_camera_debug_fps,
+            fps=soft_objects_camera_throttle_fps,
             output_topic="/soft_objects_camera/image_raw_debug",
         )
     )
@@ -188,12 +171,12 @@ def launch_setup(context, *args, **kwargs):
                     name="hand_landmark_estimation",
                     parameters=[
                         {
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.85,
                             "landmark_model_type": landmark_model_type,
                             "smoothing_enabled": True,
-                            "smoothing_factor": 0.6,
-                            "bbox_expansion_scale": 1.5,
-                            "bbox_size_threshold": 32,
+                            "smoothing_factor": 0.4,
+                            "bbox_expansion_scale": 1.4,
+                            "bbox_size_threshold": 64,
                             "image_qos_reliability": "best_effort",
                         }
                     ],
@@ -212,13 +195,13 @@ def launch_setup(context, *args, **kwargs):
                         {
                             "model_type": soft_objects_model_type,
                             "processing_queue_size": 1,
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.85,
                             "iou_threshold": 0.45,
                             "image_qos_reliability": "best_effort",
                         }
                     ],
                     remappings=[
-                        ("/image_raw", "/soft_objects_camera/image_raw"),
+                        ("/image_raw", "/soft_objects_camera/image_raw_debug"),
                         ("/bounding_box", SOFT_OBJECTS_BBOX_TOPIC),
                         ("/inference_timing", "/soft_objects_detection/inference_timing"),
                     ],
@@ -425,19 +408,11 @@ def generate_launch_description():
                 description="QoS reliability for v4l2_camera image publishers.",
             ),
             DeclareLaunchArgument(
-                "soft_objects_camera_ai_fps",
-                default_value="2.0",
-                description="Throttle rate for /soft_objects_camera/image_raw used by AI.",
-            ),
-            DeclareLaunchArgument(
-                "hand_camera_debug_fps",
+                "soft_objects_camera_throttle_fps",
                 default_value="10.0",
-                description="Foxglove debug throttle rate for /hand_camera/image_raw_debug.",
-            ),
-            DeclareLaunchArgument(
-                "soft_objects_camera_debug_fps",
-                default_value="10.0",
-                description="Foxglove debug throttle rate for /soft_objects_camera/image_raw_debug.",
+                description=(
+                    "Throttle rate for the shared soft-objects camera stream used by AI and Foxglove."
+                ),
             ),
             # --- Hand landmark teleoperation ---
             DeclareLaunchArgument(
