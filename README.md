@@ -1,98 +1,163 @@
 # RZ/V Demo DexHand with Sensors
 
-Launch files for dexterous-hand demos on Renesas RZ/V2H RDK platforms. The package
-ties together DRP-AI perception (hand landmarks, soft-object detection), the
-Inspire RH56E2 hand bringup, the SSC tactile glove, and Foxglove visualization
-into reproducible top-level launch files.
+Top-level launch and configuration package for Inspire RH56E2 dexterous-hand
+demos on Renesas RZ/V2H RDK platforms.
 
-## Demos
+The package wires together:
 
-| Launch file | Purpose |
+- DRP-AI hand landmark estimation (`rzv_pose_estimation`)
+- DRP-AI soft-object detection (`rzv_soft_objects_detection`)
+- Inspire RH56E2 hand + SSC tactile glove bringup
+- hand-landmark gripper teleoperation
+- object-aware force-threshold and gripper-mapping updates
+- tactile human-touch gesture detection
+- Foxglove visualization layouts and the companion dexhand panels extension
+- optional R365 WHIP + Foxglove compressed-video streaming
+
+## Launch Files
+
+| Launch file | Purpose | Foxglove layout |
+|---|---|---|
+| `integrated_demo.launch.py` | Full local demo: dual-camera perception, hand-landmark gripper teleop, object-aware force thresholds, object-aware gripper mapping, tactile gestures, hand/glove bringup, and Foxglove overlays. | `config/foxglove/integrated_demo.json` |
+| `integrated_r365_streaming_demo.launch.py` | Integrated demo plus hardware H.264 streams for R365 WHIP and Foxglove `CompressedVideo` topics. | `config/foxglove/integrated_r365_streaming_demo.json` |
+| `dual_camera_dual_model_demo.launch.py` | Perception-only demo with hand landmarks and soft-object detection in one composable AI container. | `config/foxglove/dual_cam_dual_model.json` |
+| `hand_landmark_gripper_teleop_demo.launch.py` | Hand camera -> hand landmarks -> gripper retargeter -> RH56E2 gripper action adapter. | `config/foxglove/hand_landmark_gripper_teleop.json` |
+| `object_force_threshold_demo.launch.py` | Soft-object camera -> YOLOX detections -> per-class force-threshold and gripper-mapping updates. | `config/foxglove/object_force_threshold.json` |
+| `human_touch_gestures_demo.launch.py` | SSC tactile glove -> human-touch gesture detector -> `/tactile_gestures/event`. | `config/foxglove/human_touch_gestures.json` |
+
+## Helper Nodes
+
+This package builds three C++ helper executables:
+
+| Executable | Role |
 |---|---|
-| `integrated_dexhand_w_sensors_demo.launch.py` | Integrated all-features demo: dual-camera AI perception, hand-landmark gripper teleop, object-aware force threshold, human-touch gestures, hand + tactile glove bringup, and Foxglove visualization in one graph without duplicating shared nodes. |
-| `integrated_dexhand_w_sensors_demo_gst.launch.py` | GST accelerated integrated demo variant: same graph as the integrated demo, with `ros_gst_image_bridge` camera capture and hardware-compressed Foxglove video topics. |
-| `integrated_dexhand_w_sensors_demo_r365.launch.py` | R365 WHIP integrated demo variant: same graph as the integrated demo, with rendered AI overlay video streams published to WHIP channels 1 and 2. |
-| `dual_camera_dual_model_demo.launch.py` | Dual-camera AI perception: hand landmark estimation + YOLOX soft-object detection running concurrently as composable nodes on a shared DRP-AI scheduler. |
-| `hand_landmark_gripper_teleop_demo.launch.py` | Hand-landmark teleoperation: USB camera -> hand landmark estimation -> pinch retargeter -> RH56E2 hand (with SSC tactile glove). |
-| `object_force_threshold_demo.launch.py` | Object-aware force threshold and gripper mapping: USB camera -> YOLOX soft-object detection -> per-class force-threshold preset and gripper mapping updates. |
-| `human_touch_gestures_demo.launch.py` | Human-touch gestures: SSC tactile glove -> `human_touch_gestures` detector -> `/tactile_gestures/event` (long-press, pinch hold, wrap hold, double-tap palm, ...). |
+| `image_throttle_node` | Republishes a `sensor_msgs/Image` stream at a configured max FPS with explicit input/output QoS settings. Used for debug and soft-object AI branches. |
+| `object_force_threshold_setter` | Decodes the soft-object `PoseArray`, selects the highest-confidence class above `min_confidence`, and publishes a six-value force-threshold command. |
+| `object_gripper_mapping_setter` | Decodes the same detections and publishes a gripper mapping filename for `hand_gripper_action_adapter` to hot-reload. |
+
+The object-aware nodes use generic topic names (`detections`,
+`force_threshold_commands`, and `gripper_mapping_request`) and the launch files
+remap them to the RH56E2 hand topics.
 
 ## Dependencies
 
-| Package | Used by |
+| Package/key | Used by |
 |---|---|
-| `rzv_pose_estimation` | integrated, dual-camera, teleop |
-| `rzv_soft_objects_detection` | integrated, dual-camera, force-threshold |
-| `rzv_model_utils_ros2` | integrated, force-threshold (decodes the YOLOX `PoseArray`) |
-| `v4l2_camera` | all standard camera demos |
-| `ros_gst_image_bridge` | GST integrated demo variant (raw AI images + hardware-compressed Foxglove video) |
-| `foxglove_keypoint_publisher` | integrated, dual-camera, teleop, force-threshold |
-| `foxglove_bridge` | all demos |
-| `arm_hand_control` | integrated, teleop (gripper retargeter) |
-| `inspire_rh56e2_hand_ssc_glove_bringup` | integrated, teleop, force-threshold, gestures (hand + glove + controllers) |
-| `human_touch_gestures` | integrated, gestures (contact-only HRI gesture detector) |
+| `rclcpp`, `geometry_msgs`, `std_msgs`, `sensor_msgs` | C++ helper nodes |
+| `rclcpp_components` | composable DRP-AI containers |
+| `rzv_model_utils_ros2` | decoding soft-object detections from `PoseArray` |
+| `rzv_pose_estimation` | hand landmark model component |
+| `rzv_soft_objects_detection` | YOLOX soft-object model component |
+| `v4l2_camera` | USB camera capture |
+| `ros_gst_image_bridge` | `integrated_r365_streaming_demo.launch.py` compressed-video and WHIP streams |
+| `foxglove_keypoint_publisher`, `foxglove_bridge` | overlay topics and Foxglove WebSocket bridge |
+| `inspire_rh56e2_hand_ssc_glove_bringup` | hand, glove, controllers, gripper adapter, robot state, and bridge bringup |
+| `arm_hand_control` | hand-landmark gripper retargeter |
+| `human_touch_gestures` | tactile gesture detector |
 
 ## Usage
 
-### Integrated all-features demo
-
-Use the integrated launch when you want the full package demo in one process
-graph: dual-camera perception, gripper teleop, object-aware force thresholds,
-tactile gestures, hand/glove bringup, and Foxglove overlays.
+Source the workspace install before launching:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo.launch.py \
+source install/setup.bash
+```
+
+### Integrated Local Demo
+
+Use this when the hand, glove, two cameras, AI models, object-aware behavior,
+gesture detector, and Foxglove bridge should run together without duplicate
+camera, AI, or bridge nodes.
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors integrated_demo.launch.py \
   hand_video_device:=/dev/video0 \
   soft_objects_video_device:=/dev/video2
 ```
 
-The launch deliberately shares components that would otherwise be duplicated
-when composing the focused demos by hand:
+`integrated_demo.launch.py` defaults to the real hand and real glove:
 
-* One `inspire_rh56e2_hand_ssc_glove.launch.py` include for hand, glove,
-  controllers, gripper action adapter, and `foxglove_bridge`.
-* One hand camera and one soft-objects camera.
-* One `component_container_mt` with both DRP-AI models.
-* One set of Foxglove overlay helper nodes.
+| Argument | Default |
+|---|---|
+| `use_mock_hardware` | `false` |
+| `hand_use_mock_hardware` | `false` |
+| `glove_use_mock_hardware` | `false` |
+| `hand_side` | `right` |
+| `hand_serial_port` | `/dev/ttyUSB0` |
+| `glove_transport` | `spi` |
 
-By default the integrated demos use the real hand and real glove. For a fully
-mocked run, set the per-component mock flags to `true`:
+For a fully mocked integrated graph, override both per-component flags:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo.launch.py \
+ros2 launch rzv_demo_dexhand_w_sensors integrated_demo.launch.py \
   hand_use_mock_hardware:=true \
   glove_use_mock_hardware:=true
 ```
 
-### GST accelerated integrated demo
+The soft-object branch is throttled by `soft_objects_camera_throttle_fps`
+(default `10.0`) before both AI and Foxglove debug display. Camera QoS defaults
+to `best_effort`.
 
-Use the `_gst` launch variant when Foxglove should consume hardware-compressed
-H.264 video while the AI nodes continue to receive raw YUY2 image topics:
+### R365 / Compressed-Video Demo
+
+`integrated_r365_streaming_demo.launch.py` runs the integrated graph and adds two
+`ros_gst_image_bridge/image_to_gst_node` processes:
+
+- channel 1: `/hand_camera/image_raw` -> `/hand_camera/compressed_video`
+- channel 2: `/soft_objects_camera/image_raw_full_rate` ->
+  `/soft_objects_camera/compressed_video`
+
+Each stream renders the latest AI annotations locally, encodes one H.264 stream
+with the hardware encoder, and tees it to Foxglove `CompressedVideo`. When WHIP
+is enabled, the same encoded stream is also pushed to R365.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo_gst.launch.py \
+ros2 launch rzv_demo_dexhand_w_sensors integrated_r365_streaming_demo.launch.py \
   hand_video_device:=/dev/video0 \
   soft_objects_video_device:=/dev/video2
 ```
 
-Load `config/foxglove/integrated_demo_gst.json` with this launch variant. Its
-image panels subscribe to `/hand_camera/compressed_video` and
-`/soft_objects_camera/compressed_video` to reduce target CPU load and network
-bandwidth.
+By default, both WHIP branches are enabled. If `ch1_whip_endpoint` or
+`ch2_whip_endpoint` are empty, the launch file builds local proxy endpoints
+from `DEVICE_UUID` and `WHIP_PROXY_PORT` in:
 
-### R365 WHIP integrated demo
-
-Use the `_r365` launch variant to stream rendered AI overlay videos to R365
-WHIP. By default the hand camera publishes to channel 1 and the soft-objects
-camera publishes to channel 2.
-
-```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_dexhand_w_sensors_demo_r365.launch.py \
-  hand_video_device:=/dev/video0 \
-  soft_objects_video_device:=/dev/video2
+```text
+/etc/r365-streaming/streaming.env
 ```
 
-### Dual-camera AI demo
+Start the local proxy before launching when using the generated endpoints:
+
+```bash
+sudo systemctl start r365-whip-stunnel.service
+```
+
+To use the compressed Foxglove topics without WHIP, disable both WHIP branches:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors integrated_r365_streaming_demo.launch.py \
+  hand_video_device:=/dev/video0 \
+  soft_objects_video_device:=/dev/video2 \
+  enable_ch1_whip:=false \
+  enable_ch2_whip:=false
+```
+
+Useful streaming arguments:
+
+| Argument | Default | Description |
+|---|---|---|
+| `soft_objects_camera_ai_fps` | `5.0` | Soft-object AI throttle; encoded video still uses the full-rate camera topic. |
+| `ch1_whip_channel_id` / `ch2_whip_channel_id` | `1` / `2` | Channel suffixes used when endpoints are generated from `streaming.env`. |
+| `ch1_whip_endpoint` / `ch2_whip_endpoint` | empty | Explicit WHIP endpoint override. |
+| `enable_ch1_whip` / `enable_ch2_whip` | `true` / `true` | Enable or disable the WHIP branch per stream. |
+| `ch1_compressed_video_topic` / `ch2_compressed_video_topic` | `/hand_camera/compressed_video` / `/soft_objects_camera/compressed_video` | Foxglove compressed-video topics. |
+| `overlay_max_annotation_age_ms` | `1000` | Max age for reusing low-rate AI annotations on full-rate encoded streams; `-1` keeps the latest overlay. |
+| `overlay_anti_aliasing` | `false` | Smoother but slower overlay drawing. |
+| `overlay_render_text` | `true` | Draw overlay text on encoded streams. |
+| `ch1_target_bitrate` / `ch2_target_bitrate` | `1500000` / `1500000` | H.264 target bitrate in bits/s. |
+
+### Dual-Camera Perception Demo
+
+This launch file does not bring up the hand or tactile glove.
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
@@ -100,35 +165,31 @@ ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
   soft_objects_video_device:=/dev/video2
 ```
 
-Both AI nodes run inside a single `component_container_mt` and share the
-DRP-AI scheduler singleton. The soft-objects camera is software-throttled to
-2 Hz by this package's lightweight image throttle to reduce DRP-AI contention
-with the higher-priority hand-tracking pipeline.
+Both AI components run in one `component_container_mt`, which lets them share
+the in-process DRP-AI scheduler. The soft-object AI branch uses
+`soft_objects_camera_ai_fps` (default `2.0`) to reduce contention with the
+hand-landmark pipeline. Foxglove debug streams default to 10 FPS:
 
-Foxglove image panels use separate throttled debug topics by default:
-`/hand_camera/image_raw_debug` and `/soft_objects_camera/image_raw_debug`.
-Each defaults to 10 fps so debug viewing does not subscribe to the full-rate
-AI camera feeds.
+- `/hand_camera/image_raw_debug`
+- `/soft_objects_camera/image_raw_debug`
 
-### Hand-landmark gripper teleop demo
+Disable the target-side Foxglove bridge if another ROS 2 machine will run it:
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
+  run_foxglove_bridge_on_target:=false
+```
+
+### Hand-Landmark Gripper Teleop Demo
+
+Default mode is fully mocked hand/glove hardware plus a real hand camera.
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
-  hand_video_device:=/dev/video0 \
-  use_mock_hardware:=false \
-  hand_serial_port:=/dev/ttyUSB0
+  hand_video_device:=/dev/video0
 ```
 
-Fully mocked (no hand or glove hardware required, only the camera):
-
-```bash
-ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
-  hand_video_device:=/dev/video0 \
-  use_mock_hardware:=true
-```
-
-Real hand with mocked tactile glove (per-component overrides; either flag may
-be set independently of `use_mock_hardware`):
+Real hand with mocked glove:
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
@@ -140,24 +201,33 @@ ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.
 
 Pipeline:
 
-```
+```text
 USB camera
-  -> hand_landmark_estimation         (rzv_pose_estimation, DRP-AI)
-  -> hand_landmark_gripper_retargeter (arm_hand_control)
-  -> hand_gripper_action_adapter      (dexhand_utils, from bringup)
+  -> hand_landmark_estimation
+  -> hand_landmark_gripper_retargeter
+  -> hand_gripper_action_adapter
   -> inspire_rh56e2_hand_joint_position_controller
 ```
 
-The hand + tactile glove + gripper-action adapter bringup is delegated to
-`inspire_rh56e2_hand_ssc_glove.launch.py`; this launch file only adds the
-perception and retargeting nodes on top.
+Retargeting arguments:
 
-### Object-aware force threshold demo
+| Argument | Default |
+|---|---|
+| `gripper_max_width` | `0.06` |
+| `pinch_open_ratio` | `1.5` |
+| `pinch_close_ratio` | `0.15` |
+| `gripper_smooth_factor` | `0.7` |
 
-Apply a per-finger force-threshold preset to the RH56E2 hand whenever the
-YOLOX soft-object detector reports a new dominant object class. Useful for
-demoing material-aware grasping (e.g. low force on `egg`, moderate force on
-`coke`).
+### Object-Aware Force Threshold Demo
+
+Default mode uses a real soft-object camera, a mocked hand, and a mocked glove.
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
+  soft_objects_video_device:=/dev/video0
+```
+
+Real hand with mocked glove:
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
@@ -166,81 +236,42 @@ ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
   hand_serial_port:=/dev/ttyUSB0
 ```
 
-Fully mocked (no hand hardware required, only a camera):
-
-```bash
-ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
-  soft_objects_video_device:=/dev/video0 \
-  use_mock_hardware:=true
-```
-
 Pipeline:
 
-```
+```text
 USB camera
-  -> rzv_soft_objects_detection (YOLOX, DRP-AI)
-     /soft_objects_detection/bounding_box  (geometry_msgs/PoseArray)
-  -> object_force_threshold_setter        (this package)
+  -> rzv_soft_objects_detection
+     /soft_objects_detection/bounding_box
+  -> object_force_threshold_setter
      /inspire_rh56e2_hand_force_threshold_controller/commands
-     (std_msgs/Float64MultiArray, 6 doubles in grams)
-  -> object_gripper_mapping_setter        (this package)
+  -> object_gripper_mapping_setter
      /inspire_rh56e2_hand_gripper/mapping_request
-  -> ForwardCommandController -> RH56E2 hardware interface
 ```
-
-The setter nodes use generic relative topic names (`detections`,
-`force_threshold_commands`, `gripper_mapping_request`) that the launch file
-remaps to the concrete topics above; reuse them from another launch file by
-overriding the remappings.
-
-Behavior:
-
-* Only publishes when the dominant detected class **changes** ("last-class
-memory" dedup) so the hardware is not hammered when the same object stays
-in frame.
-* Empty detection frames keep the previously applied threshold (no reset).
-* Unknown classes fall back to `default_thresholds`.
-* Optionally publishes `default_thresholds` once at startup
-(`apply_default_on_startup`).
-* Values are clamped to the hardware range `[0, 3000] g` per finger.
-* Gripper mapping requests use `object_gripper_mappings` from the same config.
 
 Presets live in `config/hand/object_force_thresholds.yaml`. Class keys must
-match the YOLOX `names` map in
-`rzv_soft_objects_detection/config/models/models_config.yaml` and stay short
-(the encoder packs at most ~15 ASCII characters across 4 poses).
+match the `yolox_soft_objects` model names: `carrot`, `coke`, `egg`, `pp_cup`,
+and `sponge`.
 
-Example preset block:
+Current behavior:
 
-```yaml
-object_force_threshold_setter:
-  ros__parameters:
-    min_confidence: 0.4
-    apply_default_on_startup: true
-    joints:
-      - thumb_proximal_yaw_joint
-      - thumb_proximal_pitch_joint
-      - index_proximal_joint
-      - middle_proximal_joint
-      - ring_proximal_joint
-      - pinky_proximal_joint
-    default_thresholds:
-      thumb_proximal_yaw_joint: 1000.0
-      # ... per-joint defaults
-    object_thresholds:
-      egg:
-        thumb_proximal_yaw_joint: 300.0
-        # ... per-joint values for this class
+- detections below `min_confidence` are ignored
+- the highest-confidence remaining detection is treated as the dominant class
+- empty detection frames keep the last applied threshold and mapping
+- unknown classes fall back to configured defaults
+- default threshold and mapping can be published once at startup
+- force thresholds are clamped to `[0, 3000]` grams per joint
+- repeated identical classes/mapping filenames are deduplicated
+
+### Human-Touch Gestures Demo
+
+Default mode uses a real SSC tactile glove and a mocked hand. This is useful
+for exercising gesture detection without moving the physical hand.
+
+```bash
+ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py
 ```
 
-### Human-touch gestures demo
-
-Detect contact-only HRI gestures from the SSC tactile glove (long-press,
-pinch hold, wrap hold, double-tap palm, ...) and publish them as
-`human_touch_gestures/GestureEvent` messages on `/tactile_gestures/event`.
-Useful as a wake / mode-switch input for higher-level demos.
-
-Real hand + real glove:
+Real hand and real glove:
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
@@ -249,21 +280,10 @@ ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
   hand_serial_port:=/dev/ttyUSB0
 ```
 
-Real glove + mock hand:
+Fully mocked:
 
 ```bash
 ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
-  hand_use_mock_hardware:=true \
-  glove_use_mock_hardware:=false
-```
-
-Fully mocked hand + glove (no hardware required; drive contact bits via
-`/fake_tactile_glove_contact`, or click pads in the *Dexterous Hand Tactile
-Pads* Foxglove panel):
-
-```bash
-ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
-  use_mock_hardware:=true \
   glove_use_mock_hardware:=true
 ```
 
@@ -273,273 +293,86 @@ Watch the gesture stream:
 ros2 topic echo /tactile_gestures/event
 ```
 
-Drive fake contact bits (order is `[thumb, index, middle, ring, pinky, palm]`):
+Drive fake contact bits when the glove is mocked. The order is
+`[thumb, index, middle, ring, pinky, palm]`.
 
 ```bash
-# Palm long-press (Tier-1 wake): hold >0.6 s -> STARTED, release -> ENDED.
 ros2 topic pub --rate 50 /fake_tactile_glove_contact std_msgs/Float64MultiArray \
   "{data: [0,0,0,0,0,1]}"
-# Ctrl-C, then release:
+```
+
+Release:
+
+```bash
 ros2 topic pub --once /fake_tactile_glove_contact std_msgs/Float64MultiArray \
   "{data: [0,0,0,0,0,0]}"
 ```
 
-Pipeline:
+Gesture detection subscribes to
+`/tactile_glove_state_broadcaster/{names,values}` and publishes
+`human_touch_gestures/GestureEvent` messages. Set `feedback_enabled:=false` to
+keep gesture detection active without hand-motion feedback.
 
-```
-SSC tactile glove
-  -> ssc_tactile_glove_ros2_control hardware interface
-  -> tactile_glove_state_broadcaster
-     /tactile_glove_state_broadcaster/{names,values}
-  -> human_touch_gestures_node
-     /tactile_gestures/event   (human_touch_gestures/GestureEvent)
-```
+## Common Launch Arguments
 
-The hand + tactile glove bringup is delegated to
-`inspire_rh56e2_hand_ssc_glove.launch.py`; this launch file only adds the
-gesture detector on top. The detector is parameterised with
-`key_prefix: "glove_pad_"` and `key_suffix: "/contact"` to match the
-broadcaster keys produced by the assembled bringup (xacro `prefix=glove_`).
+Most hand/glove demos pass these through to
+`inspire_rh56e2_hand_ssc_glove.launch.py`:
 
-See the `human_touch_gestures` package README for the full gesture catalogue,
-tier definitions, and tap-cadence configuration.
-
-## Launch arguments
-
-### `integrated_dexhand_w_sensors_demo.launch.py`
-
-Perception:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `landmark_model_type` | `mediapipe_hand_landmark` | Hand landmark model type |
-| `soft_objects_model_type` | `yolox_soft_objects` | Soft-objects detection model type |
-| `hand_video_device` | `/dev/video0` | Video device for hand landmark camera |
-| `soft_objects_video_device` | `/dev/video2` | Video device for soft objects detection camera |
-| `camera_image_qos_reliability` | `best_effort` | QoS reliability for camera publishers and throttle nodes |
-| `soft_objects_camera_ai_fps` | `2.0` | Throttle rate for `/soft_objects_camera/image_raw` used by soft-object detection |
-| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
-| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
-
-Retargeter, force-threshold, and gestures:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `gripper_max_width` | `0.06` | Upper bound of the gripper width in metres |
-| `pinch_open_ratio` | `1.5` | pinch/palm ratio mapped to `gripper_max_width` |
-| `pinch_close_ratio` | `0.15` | pinch/palm ratio mapped to the closed end |
-| `gripper_smooth_factor` | `0.7` | EMA smoothing factor for the published width |
-| `force_threshold_config` | `config/hand/object_force_thresholds.yaml` (in this package's share dir) | YAML file with per-object force-threshold presets |
-| `gesture_config_file` | `human_touch_gestures/config/gesture_definitions.yaml` (in that package's share dir) | YAML overrides for per-rule `enabled`/`dwell_seconds` |
-| `event_topic` | `/tactile_gestures/event` | Output topic for `human_touch_gestures/GestureEvent` messages |
-| `feedback_enabled` | `true` | Enable hand-motion feedback for detected gestures |
-
-Hand + glove bringup:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `use_mock_hardware` | `false` | Shared mock-hardware default for hand and glove |
-| `hand_use_mock_hardware` | `false` | Per-component override for the RH56E2 hand; set to _(empty)_ to fall back to `use_mock_hardware` |
-| `glove_use_mock_hardware` | `false` | Per-component override for the SSC tactile glove; set to _(empty)_ to fall back to `use_mock_hardware` |
-| `hand_side` | `right` | `left` or `right` |
-| `hand_speed` | `500` | Hand motor speed (0-1000) |
-| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
-| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.palm_only.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
-| `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
-| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` from the shared hand/glove bringup; set `false` when running the bridge on another PC |
-
-### `dual_camera_dual_model_demo.launch.py`
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `landmark_model_type` | `mediapipe_hand_landmark` | Hand landmark model type |
-| `hand_video_device` | `/dev/video0` | Video device for hand landmark camera |
-| `soft_objects_video_device` | `/dev/video2` | Video device for soft objects detection camera |
-| `soft_objects_model_type` | `yolox_soft_objects` | Soft objects detection model type |
-| `camera_image_qos_reliability` | `best_effort` | QoS reliability for `v4l2_camera` image publishers |
-| `soft_objects_camera_ai_fps` | `2.0` | Throttle rate for `/soft_objects_camera/image_raw` used by soft-object detection |
-| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
-| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
-| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
-| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
-| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
-
-### `hand_landmark_gripper_teleop_demo.launch.py`
-
-Perception:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `landmark_model_type` | `mediapipe_hand_landmark` | Hand landmark model type |
-| `hand_video_device` | `/dev/video0` | Video device for the hand-landmark camera |
-| `hand_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/hand_camera/image_raw_debug` |
-
-Retargeter (see `arm_hand_control` for calibration):
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `gripper_max_width` | `0.06` | Upper bound of the gripper width in metres |
-| `pinch_open_ratio` | `1.5` | pinch/palm ratio mapped to `gripper_max_width` |
-| `pinch_close_ratio` | `0.15` | pinch/palm ratio mapped to the closed end |
-| `gripper_smooth_factor` | `0.7` | EMA smoothing factor for the published width |
-
-Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py`):
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
-| `hand_use_mock_hardware` | _(empty)_ | Per-component override for the hand |
-| `glove_use_mock_hardware` | _(empty)_ | Per-component override for the glove |
-| `hand_side` | `left` | `left` or `right` |
-| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
-| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
-| `gripper_mapping` | `rh56e2_gripper_joint_mapping_3finger.yaml` | Gripper-to-joint mapping YAML in `dexhand_utils/config` |
-| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
-| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
-| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
-
-### `object_force_threshold_demo.launch.py`
-
-Perception:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `soft_objects_model_type` | `yolox_soft_objects` | Soft-objects detection model type |
-| `soft_objects_video_device` | `/dev/video0` | Video device for the soft-objects detection camera |
-| `soft_objects_camera_debug_fps` | `10.0` | Foxglove debug throttle rate for `/soft_objects_camera/image_raw_debug` |
-
-Force-threshold setter:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `force_threshold_config` | `config/hand/object_force_thresholds.yaml` (in this package's share dir) | YAML file with per-object force-threshold presets |
-
-Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py`):
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
-| `hand_use_mock_hardware` | _(empty)_ | Per-component override for the hand |
-| `glove_use_mock_hardware` | `true` | Glove is unused by this demo and defaults to mock |
-| `hand_side` | `left` | `left` or `right` |
-| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
-| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
-| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
-| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
-| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
-
-### `human_touch_gestures_demo.launch.py`
-
-Gesture detector:
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `gesture_config_file` | `human_touch_gestures/config/gesture_definitions.yaml` (in that package's share dir) | YAML overrides for per-rule `enabled`/`dwell_seconds`. |
-| `event_topic` | `/tactile_gestures/event` | Output topic for `human_touch_gestures/GestureEvent` messages. |
-| `feedback_enabled` | `true` | Enable hand-motion feedback for detected gestures; set `false` to keep gesture detection active without moving the hand. |
-
-Hand + glove bringup (passed through to `inspire_rh56e2_hand_ssc_glove.launch.py`):
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `use_mock_hardware` | `true` | Shared mock-hardware default for hand and glove |
-| `hand_use_mock_hardware` | `true` | Per-component override for the RH56E2 hand; set `false` for the real hand |
-| `glove_use_mock_hardware` | `false` | Per-component override for the SSC tactile glove; set `true` for the fake glove |
-| `hand_side` | `left` | `left` or `right` |
-| `hand_serial_port` | `/dev/ttyUSB0` | Serial port for the Inspire RH56E2 hand |
-| `glove_transport` | `spi` | SSC glove backend: `serial` or `spi` |
-| `glove_calibration_file` | `config/hand/rh56e2_tactile_glove_cali.default.yaml` (in this package's share dir) | YAML with SSC glove calibration entries |
-| `run_foxglove_bridge_on_target` | `true` | Start `foxglove_bridge` on the target; set `false` when running the bridge on another PC |
-| `foxglove_bridge_port` | `8765` | WebSocket port used by the target bridge |
-| `foxglove_best_effort_qos_topic_whitelist` | `[".*image_raw.*"]` | Regex list for Foxglove BEST_EFFORT subscriptions |
-
-## Foxglove visualization
-
-The demos start `foxglove_bridge` on the target by default as a direct node on
-port 8765. Connect Foxglove Studio to `ws://<target-ip>:8765` after launching,
-or pass `run_foxglove_bridge_on_target:=false` if an external PC will run the
-bridge instead.
-
-Foxglove image subscriptions are configured for BEST_EFFORT QoS. By default,
-Foxglove applies BEST_EFFORT to any topic matching `.*image_raw.*`; override
-`foxglove_best_effort_qos_topic_whitelist` with a Python/JSON string list if a
-demo uses different image topic names. Camera publishers, AI image
-subscriptions, and lightweight throttle input/output QoS are configured for
-BEST_EFFORT in these demos. The shipped layouts subscribe to the throttled
-`_debug` image topics; subscribing Foxglove panels to full-rate raw camera
-topics will increase target CPU load.
-
-### Performance mode: external bridge
-
-For lower target CPU load during demos, keep AI and camera nodes on the target
-but run `foxglove_bridge` on another Ubuntu PC. Launch the demo on the target
-with the bridge disabled and keep the Foxglove debug image topics throttled:
-
-```bash
-ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
-  hand_video_device:=/dev/video0 \
-  soft_objects_video_device:=/dev/video2 \
-  run_foxglove_bridge_on_target:=false \
-  hand_camera_debug_fps:=10.0 \
-  soft_objects_camera_debug_fps:=10.0
-```
-
-On the external PC, source a ROS 2 environment that can discover the target
-ROS graph, then start the bridge as a direct node:
-
-```bash
-ros2 run foxglove_bridge foxglove_bridge --ros-args \
-  -p port:=8765 \
-  -p capabilities:='["connectionGraph","assets"]' \
-  -p best_effort_qos_topic_whitelist:='[".*image_raw.*"]' \
-  -p min_qos_depth:=1 \
-  -p max_qos_depth:=1
-```
-
-Connect Foxglove Studio to `ws://<external-pc-ip>:8765`. The target still
-publishes `/hand_camera/image_raw_debug` and
-`/soft_objects_camera/image_raw_debug`; lowering `hand_camera_debug_fps` and
-`soft_objects_camera_debug_fps` reduces debug-viewing load without changing the
-640x480 color streams used by AI perception.
-
-### Layouts and companion extension
-
-This package ships its own demo-specific layouts and a copy of the companion
-extension under `config/foxglove/`:
-
-| File | Purpose |
+| Argument | Meaning |
 |---|---|
-| `integrated_demo.json` | Layout for the integrated demo (dual cameras, landmarks, soft-object boxes, gesture events, hand console, tactile pads). |
-| `integrated_demo_gst.json` | Layout for the GST accelerated integrated demo variant using compressed video topics. |
-| `dual_cam_dual_model.json` | Layout for the dual-camera AI demo (hand landmarks + soft-object detection + inference timing). |
-| `hand_landmark_gripper_teleop.json` | Layout for the hand-landmark gripper teleop demo (camera + landmarks overlay + Hand Console / Tactile Pads). |
-| `renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe` | Companion Foxglove extension. |
+| `use_mock_hardware` | Shared fallback for hand and glove mock modes. |
+| `hand_use_mock_hardware` | Per-component override for the RH56E2 hand. Empty values fall back to `use_mock_hardware` in focused demos. |
+| `glove_use_mock_hardware` | Per-component override for the SSC glove. Empty values fall back to `use_mock_hardware` in focused demos. |
+| `hand_side` | `left` or `right`. |
+| `hand_speed` | Hand motor speed, available in integrated launches. |
+| `hand_serial_port` | Serial port for the Inspire RH56E2 hand. |
+| `glove_transport` | `spi` or `serial`. |
+| `glove_calibration_file` | Calibration YAML from `config/hand/`. |
+| `gripper_mapping` | Gripper-to-joint mapping YAML resolved from `dexhand_utils/config`. |
+| `run_foxglove_bridge_on_target` | Available in launches that directly expose the bringup bridge toggle. |
 
-### One-time: install the extension
+## Foxglove
 
-1. Open Foxglove Studio (Desktop).
-2. *Settings → Extensions → Install from file…*
-3. Pick `config/foxglove/renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe`.
-4. Restart Foxglove Studio (or reload the panel registry).
+The demos start `foxglove_bridge` on the target by default through either the
+shared hand/glove bringup or the perception-only launch. Connect Foxglove Studio
+to:
 
-The extension registers two panels (*Dexterous Hand Console*, *Dexterous Hand Tactile
-Pads*) and two message converters that turn `/dynamic_joint_states` and the
-tactile broadcaster's `names`/`values` pair into name-keyed topics
-`/inspire_hand/joints` and `/tactile_glove/pads`.
+```text
+ws://<target-ip>:8765
+```
 
-### Per-session: load the layout
+The shipped layouts subscribe to throttled `_debug` raw image topics or to
+compressed-video topics in `integrated_r365_streaming_demo.json`. Subscribing
+panels directly to full-rate raw camera topics increases target CPU and network
+load.
 
-1. Launch the demo (see [Usage](#usage)). It auto-starts `foxglove_bridge` on
-   port 8765.
-2. In Foxglove Studio, *Open connection… → Foxglove WebSocket →
-   `ws://<host>:8765`*.
-3. *Layout → Import from file…* and pick the layout matching the demo:
-   - `config/foxglove/integrated_demo.json` for the integrated demo
-   - `config/foxglove/integrated_demo_gst.json` for the GST integrated demo variant
-   - `config/foxglove/dual_cam_dual_model.json` for the dual-camera demo
-   - `config/foxglove/hand_landmark_gripper_teleop.json` for the teleop demo
+### Install the Companion Extension
 
-For best contrast in the custom panels, use Foxglove in **Dark** appearance mode.
+1. Open Foxglove Studio Desktop.
+2. Go to `Settings -> Extensions -> Install from file`.
+3. Select `config/foxglove/renesasuxsst.foxglove-dexhand-panels-1.0.0.foxe`.
+4. Restart Foxglove Studio or reload the panel registry.
+
+The extension registers the custom dexhand control, tactile pad, gripper, and
+force panels used by the layouts.
+
+## Telemetry
+
+`config/fluentbit_ros_bridge.yaml` defines a Fluent Bit ROS bridge sink for
+soft-object inference timing:
+
+- source topic: `/soft_objects_detection/inference_timing`
+- output path: `/var/log/r365/dexhand_w_sensors_inference.jsonl`
+- rate limit: 10-second mean windows (`0.1 Hz`)
+- constants: `source=rzv_demo_dexhand_w_sensors`, `stage=soft_objects_detection`
+
+## Package Notes
+
+- Build type: `ament_cmake`
+- Installed directories: `launch/` and `config/`
+- Runtime camera encoding: 640x480 YUY2 from `v4l2_camera`
+- AI containers use `component_container_mt`
+- Launch files set `TVM_NUM_THREADS=2` for DRP-AI inference
+- `integrated_r365_streaming_demo.launch.py` also sets
+  `FASTDDS_BUILTIN_TRANSPORTS=UDPv4` to avoid Fast DDS shared-memory lock
+  issues with the larger streaming graph
