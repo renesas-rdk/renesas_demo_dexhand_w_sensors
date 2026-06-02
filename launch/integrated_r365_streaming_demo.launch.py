@@ -414,9 +414,10 @@ def launch_setup(context, *args, **kwargs):
                             "confidence_threshold": 0.7,
                             "landmark_model_type": landmark_model_type,
                             "smoothing_enabled": True,
-                            "smoothing_factor": 0.4,
-                            "bbox_expansion_scale": 1.4,
-                            "bbox_size_threshold": 64,
+                            "smoothing_factor": 0.5,
+                            "bbox_expansion_scale": 1.5,
+                            "bbox_size_threshold": 32,
+                            "palm_size_threshold": 48.0, # px (wrist->MCP); below this a hand is treated as background.
                             "image_qos_reliability": "best_effort",
                         }
                     ],
@@ -435,7 +436,7 @@ def launch_setup(context, *args, **kwargs):
                         {
                             "model_type": soft_objects_model_type,
                             "processing_queue_size": 1,
-                            "confidence_threshold": 0.85,
+                            "confidence_threshold": 0.8,
                             "iou_threshold": 0.45,
                             "image_qos_reliability": "best_effort",
                         }
