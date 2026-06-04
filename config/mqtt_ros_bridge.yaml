@@ -1,0 +1,40 @@
+# r365_mqtt_ros_bridge metrics for rzv_demo_dexhand_w_sensors.
+#
+# The bridge resolves mqtt.device_uuid and mqtt.host from the target image by
+# default:
+#   /etc/r365-streaming/streaming.env DEVICE_UUID
+#   /etc/systemd/system.conf.d/10-env.conf TZN_MQTT_HOST
+
+mqtt:
+  device_uuid: ""
+  host: ""
+  port: 8883
+  topic_template: "ota/metrics/device/{device_uuid}/realtime"
+  qos: 0
+  keepalive_s: 60
+  tls:
+    enabled: true
+    ca_file: ""
+    cert_file: "/etc/r365/mqtt/client.pem"
+    key_file: "/etc/r365/mqtt/pkey.pem"
+  streaming_env_file: "/etc/r365-streaming/streaming.env"
+  systemd_env_file: "/etc/systemd/system.conf.d/10-env.conf"
+
+topics:
+  - topic: /dynamic_joint_states
+    type: control_msgs/msg/DynamicJointState
+    qos: { reliability: reliable, durability: volatile, depth: 10 }
+    publish_hz: 10.0
+    metrics:
+      - { name: rh_jp_thumb_yaw, dynamic_joint: { joint: thumb_proximal_yaw_joint, interface: position } }
+      - { name: rh_jp_thumb_pitch, dynamic_joint: { joint: thumb_proximal_pitch_joint, interface: position } }
+      - { name: rh_jp_index, dynamic_joint: { joint: index_proximal_joint, interface: position } }
+      - { name: rh_jp_middle, dynamic_joint: { joint: middle_proximal_joint, interface: position } }
+      - { name: rh_jp_ring, dynamic_joint: { joint: ring_proximal_joint, interface: position } }
+      - { name: rh_jp_pinky, dynamic_joint: { joint: pinky_proximal_joint, interface: position } }
+      - { name: rh_jf_thumb_yaw, dynamic_joint: { joint: thumb_proximal_yaw_joint, interface: force } }
+      - { name: rh_jf_thumb_pitch, dynamic_joint: { joint: thumb_proximal_pitch_joint, interface: force } }
+      - { name: rh_jf_index, dynamic_joint: { joint: index_proximal_joint, interface: force } }
+      - { name: rh_jf_middle, dynamic_joint: { joint: middle_proximal_joint, interface: force } }
+      - { name: rh_jf_ring, dynamic_joint: { joint: ring_proximal_joint, interface: force } }
+      - { name: rh_jf_pinky, dynamic_joint: { joint: pinky_proximal_joint, interface: force } }
