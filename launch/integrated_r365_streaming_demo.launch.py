@@ -411,7 +411,7 @@ def launch_setup(context, *args, **kwargs):
                     name="hand_landmark_estimation",
                     parameters=[
                         {
-                            "confidence_threshold": 0.7,
+                            "confidence_threshold": 0.75,
                             "landmark_model_type": landmark_model_type,
                             "smoothing_enabled": True,
                             "smoothing_factor": 0.5,
@@ -662,7 +662,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "soft_objects_model_type",
-                default_value="yolox_soft_objects_backup",
+                default_value="yolox_soft_objects_tune_augmentation",
                 description="Soft-objects detection model type.",
             ),
             DeclareLaunchArgument(
@@ -706,7 +706,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "gripper_smooth_factor",
-                default_value="0.7",
+                default_value="0.75",
                 description="EMA smoothing factor for the published width.",
             ),
             # --- Object-aware force threshold ---
