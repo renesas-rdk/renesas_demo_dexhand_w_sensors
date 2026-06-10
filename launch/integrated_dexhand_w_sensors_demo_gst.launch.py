@@ -435,7 +435,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "soft_objects_model_type",
-                default_value="yolox_soft_objects_tune_augmentation",
+                default_value="yolox_soft_objects_backup",
                 description="Soft-objects detection model type.",
             ),
             DeclareLaunchArgument(
