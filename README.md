@@ -153,7 +153,7 @@ Useful streaming arguments:
 | `overlay_max_annotation_age_ms` | `1000` | Max age for reusing low-rate AI annotations on full-rate encoded streams; `-1` keeps the latest overlay. |
 | `overlay_anti_aliasing` | `false` | Smoother but slower overlay drawing. |
 | `overlay_render_text` | `true` | Draw overlay text on encoded streams. |
-| `ch1_target_bitrate` / `ch2_target_bitrate` | `1500000` / `1500000` | H.264 target bitrate in bits/s. |
+| `ch1_target_bitrate` / `ch2_target_bitrate` | `2000000` / `2000000` | H.264 target bitrate in bits/s. |
 
 ### Dual-Camera Perception Demo
 
