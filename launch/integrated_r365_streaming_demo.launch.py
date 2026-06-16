@@ -865,7 +865,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "ch1_target_bitrate",
-                default_value="2000000",
+                default_value="4194304",
                 description="Target bitrate in bits/s for ch1 hardware encode.",
             ),
             DeclareLaunchArgument(
@@ -883,7 +883,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "ch2_target_bitrate",
-                default_value="2000000",
+                default_value="4194304",
                 description="Target bitrate in bits/s for ch2 hardware encode.",
             ),
             OpaqueFunction(function=launch_setup),
