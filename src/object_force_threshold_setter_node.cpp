@@ -9,7 +9,7 @@
 //
 // Subscribes to YOLOX soft-object detections published as a
 // geometry_msgs::msg::PoseArray (each detection is encoded across 8
-// consecutive poses by rzv_model::UtilsROS::encode_bounding_box_to_poses),
+// consecutive poses by UtilsROS::encode_bounding_box_to_poses),
 // looks up a per-finger force-threshold preset for the dominant detected
 // class in a YAML-loaded parameter set, and republishes a
 // std_msgs::msg::Float64MultiArray on the
@@ -25,12 +25,12 @@
 #include <map>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
-#include <rzv_model_utils_ros2/model_utils.hpp>
+#include <renesas_model_utils_ros2/model_utils.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 #include <string>
 #include <vector>
 
-namespace rzv_demo_dexhand_w_sensors
+namespace renesas_demo_dexhand_w_sensors
 {
 
 class ObjectForceThresholdSetter : public rclcpp::Node
@@ -160,7 +160,7 @@ private:
 
   void on_detections(const geometry_msgs::msg::PoseArray::ConstSharedPtr msg)
   {
-    const auto detections = rzv_model::UtilsROS::decode_detections_from_poses(*msg);
+    const auto detections = renesas_model_utils::UtilsROS::decode_detections_from_poses(*msg);
     RCLCPP_INFO_ONCE(
       this->get_logger(),
       "First detection message received (%zu poses, %zu detections decoded).",
@@ -171,7 +171,7 @@ private:
     }
 
     // Pick the highest-confidence detection above min_confidence_.
-    const rzv_model::DetectionMeta * best = nullptr;
+    const renesas_model_utils::DetectionMeta * best = nullptr;
     for (const auto & d : detections) {
       if (d.confidence < static_cast<float>(min_confidence_)) {
         continue;
@@ -234,13 +234,13 @@ private:
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr command_pub_;
 };
 
-}  // namespace rzv_demo_dexhand_w_sensors
+}  // namespace renesas_demo_dexhand_w_sensors
 
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
   auto node =
-    std::make_shared<rzv_demo_dexhand_w_sensors::ObjectForceThresholdSetter>(rclcpp::NodeOptions{});
+    std::make_shared<renesas_demo_dexhand_w_sensors::ObjectForceThresholdSetter>(rclcpp::NodeOptions{});
   rclcpp::spin(node);
   rclcpp::shutdown();
   return 0;

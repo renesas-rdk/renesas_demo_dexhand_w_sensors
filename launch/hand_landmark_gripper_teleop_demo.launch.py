@@ -99,7 +99,7 @@ def launch_setup(context, *args, **kwargs):
     nodes.append(hand_camera_node)
 
     hand_camera_debug_throttle = Node(
-        package="rzv_demo_dexhand_w_sensors",
+        package="renesas_demo_dexhand_w_sensors",
         executable="image_throttle_node",
         name="hand_camera_debug_throttle",
         parameters=[
@@ -226,7 +226,7 @@ def launch_setup(context, *args, **kwargs):
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory("rzv_demo_dexhand_w_sensors")
+    pkg_share = get_package_share_directory("renesas_demo_dexhand_w_sensors")
     default_glove_calibration_file = os.path.join(
         pkg_share, "config", "hand", "rh56e2_tactile_glove_cali.default.yaml"
     )

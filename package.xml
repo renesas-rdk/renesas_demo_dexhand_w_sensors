@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>rzv_demo_dexhand_w_sensors</name>
+  <name>renesas_demo_dexhand_w_sensors</name>
   <version>0.1.0</version>
   <description>Launch files for dexterous hand demo with integrated force and tactile sensors</description>
   <maintainer email="baoan.du.xj@renesas.com">Baoan Du</maintainer>
@@ -14,7 +14,7 @@
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
-  <depend>rzv_model_utils_ros2</depend>
+  <depend>renesas_model_utils_ros2</depend>
 
   <!-- Composable AI nodes -->
   <exec_depend>rclcpp_components</exec_depend>

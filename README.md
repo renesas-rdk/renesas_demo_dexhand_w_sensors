@@ -1,4 +1,4 @@
-# RZ/V Demo DexHand with Sensors
+# Renesas Demo DexHand with Sensors
 
 Top-level launch and configuration package for Inspire RH56E2 dexterous-hand
 demos on Renesas RZ/V2H RDK platforms.
@@ -45,7 +45,7 @@ remap them to the RH56E2 hand topics.
 |---|---|
 | `rclcpp`, `geometry_msgs`, `std_msgs`, `sensor_msgs` | C++ helper nodes |
 | `rclcpp_components` | composable DRP-AI containers |
-| `rzv_model_utils_ros2` | decoding soft-object detections from `PoseArray` |
+| `renesas_model_utils_ros2` | decoding soft-object detections from `PoseArray` |
 | `rzv_pose_estimation` | hand landmark model component |
 | `rzv_soft_objects_detection` | YOLOX soft-object model component |
 | `v4l2_camera` | USB camera capture |
@@ -70,7 +70,7 @@ gesture detector, and Foxglove bridge should run together without duplicate
 camera, AI, or bridge nodes.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors integrated_demo.launch.py \
   hand_video_device:=/dev/video0 \
   soft_objects_video_device:=/dev/video2
 ```
@@ -89,7 +89,7 @@ ros2 launch rzv_demo_dexhand_w_sensors integrated_demo.launch.py \
 For a fully mocked integrated graph, override both per-component flags:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors integrated_demo.launch.py \
   hand_use_mock_hardware:=true \
   glove_use_mock_hardware:=true
 ```
@@ -112,7 +112,7 @@ with the hardware encoder, and tees it to Foxglove `CompressedVideo`. When WHIP
 is enabled, the same encoded stream is also pushed to R365.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_r365_streaming_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors integrated_r365_streaming_demo.launch.py \
   hand_video_device:=/dev/video0 \
   soft_objects_video_device:=/dev/video2
 ```
@@ -134,7 +134,7 @@ sudo systemctl start r365-whip-stunnel.service
 To use the compressed Foxglove topics without WHIP, disable both WHIP branches:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors integrated_r365_streaming_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors integrated_r365_streaming_demo.launch.py \
   hand_video_device:=/dev/video0 \
   soft_objects_video_device:=/dev/video2 \
   enable_ch1_whip:=false \
@@ -160,7 +160,7 @@ Useful streaming arguments:
 This launch file does not bring up the hand or tactile glove.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
   hand_video_device:=/dev/video0 \
   soft_objects_video_device:=/dev/video2
 ```
@@ -176,7 +176,7 @@ hand-landmark pipeline. Foxglove debug streams default to 10 FPS:
 Disable the target-side Foxglove bridge if another ROS 2 machine will run it:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
   run_foxglove_bridge_on_target:=false
 ```
 
@@ -185,14 +185,14 @@ ros2 launch rzv_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py \
 Default mode is fully mocked hand/glove hardware plus a real hand camera.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
   hand_video_device:=/dev/video0
 ```
 
 Real hand with mocked glove:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors hand_landmark_gripper_teleop_demo.launch.py \
   hand_video_device:=/dev/video0 \
   hand_use_mock_hardware:=false \
   glove_use_mock_hardware:=true \
@@ -223,14 +223,14 @@ Retargeting arguments:
 Default mode uses a real soft-object camera, a mocked hand, and a mocked glove.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
   soft_objects_video_device:=/dev/video0
 ```
 
 Real hand with mocked glove:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors object_force_threshold_demo.launch.py \
   soft_objects_video_device:=/dev/video0 \
   use_mock_hardware:=false \
   hand_serial_port:=/dev/ttyUSB0
@@ -268,13 +268,13 @@ Default mode uses a real SSC tactile glove and a mocked hand. This is useful
 for exercising gesture detection without moving the physical hand.
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py
+ros2 launch renesas_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py
 ```
 
 Real hand and real glove:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
   hand_use_mock_hardware:=false \
   glove_use_mock_hardware:=false \
   hand_serial_port:=/dev/ttyUSB0
@@ -283,7 +283,7 @@ ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
 Fully mocked:
 
 ```bash
-ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
+ros2 launch renesas_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py \
   glove_use_mock_hardware:=true
 ```
 
@@ -364,7 +364,7 @@ soft-object inference timing:
 - source topic: `/soft_objects_detection/inference_timing`
 - output path: `/var/log/r365/dexhand_w_sensors_inference.jsonl`
 - rate limit: 10-second mean windows (`0.1 Hz`)
-- constants: `source=rzv_demo_dexhand_w_sensors`, `stage=soft_objects_detection`
+- constants: `source=renesas_demo_dexhand_w_sensors`, `stage=soft_objects_detection`
 
 ## Package Notes
 

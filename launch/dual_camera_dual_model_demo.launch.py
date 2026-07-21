@@ -65,7 +65,7 @@ def launch_setup(context, *args, **kwargs):
 
     def make_image_throttle_node(name, input_topic, fps, output_topic):
         return Node(
-            package="rzv_demo_dexhand_w_sensors",
+            package="renesas_demo_dexhand_w_sensors",
             executable="image_throttle_node",
             name=name,
             parameters=[

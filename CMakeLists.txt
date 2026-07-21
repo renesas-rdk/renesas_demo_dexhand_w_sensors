@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(rzv_demo_dexhand_w_sensors)
+project(renesas_demo_dexhand_w_sensors)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -11,9 +11,9 @@ find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
-find_package(rzv_model_utils_ros2 REQUIRED)
+find_package(renesas_model_utils_ros2 REQUIRED)
 find_package(v4l2_camera 0.8.1 EXACT REQUIRED)
-# rzv_model_utils_ros2 transitively pulls in <opencv2/opencv.hpp> from its
+# renesas_model_utils_ros2 transitively pulls in <opencv2/opencv.hpp> from its
 # public header, so consumers must locate OpenCV themselves.
 find_package(OpenCV REQUIRED COMPONENTS core)
 
@@ -25,7 +25,7 @@ ament_target_dependencies(object_force_threshold_setter
   rclcpp
   geometry_msgs
   std_msgs
-  rzv_model_utils_ros2
+  renesas_model_utils_ros2
 )
 target_link_libraries(object_force_threshold_setter ${OpenCV_LIBRARIES})
 target_include_directories(object_force_threshold_setter PRIVATE ${OpenCV_INCLUDE_DIRS})
@@ -42,7 +42,7 @@ ament_target_dependencies(object_gripper_mapping_setter
   rclcpp
   geometry_msgs
   std_msgs
-  rzv_model_utils_ros2
+  renesas_model_utils_ros2
 )
 target_link_libraries(object_gripper_mapping_setter ${OpenCV_LIBRARIES})
 target_include_directories(object_gripper_mapping_setter PRIVATE ${OpenCV_INCLUDE_DIRS})

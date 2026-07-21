@@ -92,7 +92,7 @@ def launch_setup(context, *args, **kwargs):
     nodes.append(soft_objects_camera_node)
 
     soft_objects_camera_debug_throttle = Node(
-        package="rzv_demo_dexhand_w_sensors",
+        package="renesas_demo_dexhand_w_sensors",
         executable="image_throttle_node",
         name="soft_objects_camera_debug_throttle",
         parameters=[
@@ -142,7 +142,7 @@ def launch_setup(context, *args, **kwargs):
 
     # 4. Object-aware force threshold setter.
     object_force_threshold_setter_node = Node(
-        package="rzv_demo_dexhand_w_sensors",
+        package="renesas_demo_dexhand_w_sensors",
         executable="object_force_threshold_setter",
         name="object_force_threshold_setter",
         output="screen",
@@ -160,7 +160,7 @@ def launch_setup(context, *args, **kwargs):
     # 4b. Object-aware gripper-mapping setter (hot-reloads the gripper joint
     # mapping in hand_gripper_action_adapter based on the detected class).
     object_gripper_mapping_setter_node = Node(
-        package="rzv_demo_dexhand_w_sensors",
+        package="renesas_demo_dexhand_w_sensors",
         executable="object_gripper_mapping_setter",
         name="object_gripper_mapping_setter",
         output="screen",
@@ -212,7 +212,7 @@ def launch_setup(context, *args, **kwargs):
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory("rzv_demo_dexhand_w_sensors")
+    pkg_share = get_package_share_directory("renesas_demo_dexhand_w_sensors")
     default_force_threshold_config = os.path.join(
         pkg_share, "config", "hand", "object_force_thresholds.yaml"
     )

@@ -280,7 +280,7 @@ def launch_setup(context, *args, **kwargs):
 
     def make_image_throttle_node(name, input_topic, fps, output_topic):
         return Node(
-            package="rzv_demo_dexhand_w_sensors",
+            package="renesas_demo_dexhand_w_sensors",
             executable="image_throttle_node",
             name=name,
             parameters=[
@@ -478,7 +478,7 @@ def launch_setup(context, *args, **kwargs):
     # 5. Object-aware force threshold commands.
     nodes.append(
         Node(
-            package="rzv_demo_dexhand_w_sensors",
+            package="renesas_demo_dexhand_w_sensors",
             executable="object_force_threshold_setter",
             name="object_force_threshold_setter",
             output="screen",
@@ -497,7 +497,7 @@ def launch_setup(context, *args, **kwargs):
     # mapping in hand_gripper_action_adapter based on the detected class).
     nodes.append(
         Node(
-            package="rzv_demo_dexhand_w_sensors",
+            package="renesas_demo_dexhand_w_sensors",
             executable="object_gripper_mapping_setter",
             name="object_gripper_mapping_setter",
             output="screen",
@@ -640,7 +640,7 @@ def launch_setup(context, *args, **kwargs):
 
 
 def generate_launch_description():
-    demo_pkg_share = get_package_share_directory("rzv_demo_dexhand_w_sensors")
+    demo_pkg_share = get_package_share_directory("renesas_demo_dexhand_w_sensors")
     gesture_pkg_share = get_package_share_directory("human_touch_gestures")
     default_force_threshold_config = os.path.join(
         demo_pkg_share, "config", "hand", "object_force_thresholds.yaml"

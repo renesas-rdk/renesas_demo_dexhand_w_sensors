@@ -9,7 +9,7 @@
 //
 // Subscribes to YOLOX soft-object detections published as a
 // geometry_msgs::msg::PoseArray (each detection is encoded across 8 poses by
-// rzv_model::UtilsROS::encode_bounding_box_to_poses), looks up a per-class
+// renesas_model_utils::UtilsROS::encode_bounding_box_to_poses), looks up a per-class
 // gripper-mapping YAML filename in a YAML-loaded parameter set, and
 // publishes the filename as a std_msgs::msg::String on the
 // `gripper_mapping_request` topic so that `hand_gripper_action_adapter` (in
@@ -25,11 +25,11 @@
 #include <map>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
-#include <rzv_model_utils_ros2/model_utils.hpp>
+#include <renesas_model_utils_ros2/model_utils.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <string>
 
-namespace rzv_demo_dexhand_w_sensors
+namespace renesas_demo_dexhand_w_sensors
 {
 
 class ObjectGripperMappingSetter : public rclcpp::Node
@@ -112,7 +112,7 @@ private:
 
   void on_detections(const geometry_msgs::msg::PoseArray::ConstSharedPtr msg)
   {
-    const auto detections = rzv_model::UtilsROS::decode_detections_from_poses(*msg);
+    const auto detections = renesas_model_utils::UtilsROS::decode_detections_from_poses(*msg);
     RCLCPP_INFO_ONCE(
       this->get_logger(), "First detection message received (%zu poses, %zu detections decoded).",
       msg->poses.size(), detections.size());
@@ -122,7 +122,7 @@ private:
     }
 
     // Pick the highest-confidence detection above min_confidence_.
-    const rzv_model::DetectionMeta * best = nullptr;
+    const renesas_model_utils::DetectionMeta * best = nullptr;
     for (const auto & d : detections) {
       if (d.confidence < static_cast<float>(min_confidence_)) {
         continue;
@@ -185,13 +185,13 @@ private:
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr mapping_pub_;
 };
 
-}  // namespace rzv_demo_dexhand_w_sensors
+}  // namespace renesas_demo_dexhand_w_sensors
 
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
   auto node =
-    std::make_shared<rzv_demo_dexhand_w_sensors::ObjectGripperMappingSetter>(rclcpp::NodeOptions{});
+    std::make_shared<renesas_demo_dexhand_w_sensors::ObjectGripperMappingSetter>(rclcpp::NodeOptions{});
   rclcpp::spin(node);
   rclcpp::shutdown();
   return 0;

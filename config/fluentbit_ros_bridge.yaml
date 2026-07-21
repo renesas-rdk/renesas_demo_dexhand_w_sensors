@@ -1,4 +1,4 @@
-# fluentbit_ros_bridge — telemetry contract for rzv_demo_dexhand_w_sensors
+# fluentbit_ros_bridge — telemetry contract for renesas_demo_dexhand_w_sensors
 #
 # Tracks the per-stage inference latency of the soft-objects detector
 # (YOLOv8-OBB / YOLOX) so it can be plotted in Torizon Cloud or any
@@ -37,5 +37,5 @@ sinks:
           inference_time_per_frame:   values[1].value
           postprocess_time_per_frame: values[2].value
         constants:
-          source: rzv_demo_dexhand_w_sensors
+          source: renesas_demo_dexhand_w_sensors
           stage:  soft_objects_detection
