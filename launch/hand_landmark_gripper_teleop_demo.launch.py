@@ -312,7 +312,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "gripper_mapping",
-                default_value="rh56e2_gripper_joint_mapping_3finger.yaml",
+                default_value="rh56e2_gripper_joint_mapping.yaml",
                 description="Gripper-to-joint mapping YAML resolved from dexhand_utils/config.",
             ),
             DeclareLaunchArgument(

@@ -493,8 +493,8 @@ def launch_setup(context, *args, **kwargs):
         )
     )
 
-    # 5b. Object-aware gripper-mapping setter (hot-reloads gripper joint
-    # mapping in hand_gripper_action_adapter based on the detected class).
+    # 5b. Object-aware grasp-profile setter (switches the active grasp
+    # profile in hand_gripper_action_adapter based on the detected class).
     nodes.append(
         Node(
             package="renesas_demo_dexhand_w_sensors",
@@ -504,10 +504,6 @@ def launch_setup(context, *args, **kwargs):
             parameters=[force_threshold_config],
             remappings=[
                 ("detections", SOFT_OBJECTS_BBOX_TOPIC),
-                (
-                    "gripper_mapping_request",
-                    "/inspire_rh56e2_hand_gripper/mapping_request",
-                ),
             ],
         )
     )
@@ -774,7 +770,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "gripper_mapping",
-                default_value="rh56e2_gripper_joint_mapping_3finger.yaml",
+                default_value="rh56e2_gripper_joint_mapping.yaml",
                 description="Gripper-to-joint mapping YAML resolved from dexhand_utils/config.",
             ),
             # --- R365 WHIP + Foxglove compressed streaming ---

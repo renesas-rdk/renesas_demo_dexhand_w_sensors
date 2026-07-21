@@ -33,11 +33,11 @@ This package builds three C++ helper executables:
 |---|---|
 | `image_throttle_node` | Republishes a `sensor_msgs/Image` stream at a configured max FPS with explicit input/output QoS settings. Used for debug and soft-object AI branches. |
 | `object_force_threshold_setter` | Decodes the soft-object `PoseArray`, selects the highest-confidence class above `min_confidence`, and publishes a six-value force-threshold command. |
-| `object_gripper_mapping_setter` | Decodes the same detections and publishes a gripper mapping filename for `hand_gripper_action_adapter` to hot-reload. |
+| `object_gripper_mapping_setter` | Decodes the same detections and publishes a grasp-profile name (`full_hand`, `three_fingers`, `pinch`) on `set_grasp_profile` for `hand_gripper_action_adapter` to switch to. |
 
-The object-aware nodes use generic topic names (`detections`,
-`force_threshold_commands`, and `gripper_mapping_request`) and the launch files
-remap them to the RH56E2 hand topics.
+The object-aware nodes use generic topic names (`detections` and
+`force_threshold_commands`) and the launch files remap them to the RH56E2 hand
+topics. `set_grasp_profile` is already the adapter's topic and is not remapped.
 
 ## Dependencies
 
@@ -245,7 +245,7 @@ USB camera
   -> object_force_threshold_setter
      /inspire_rh56e2_hand_force_threshold_controller/commands
   -> object_gripper_mapping_setter
-     /inspire_rh56e2_hand_gripper/mapping_request
+     /set_grasp_profile
 ```
 
 Presets live in `config/hand/object_force_thresholds.yaml`. Class keys must
@@ -328,7 +328,7 @@ Most hand/glove demos pass these through to
 | `hand_serial_port` | Serial port for the Inspire RH56E2 hand. |
 | `glove_transport` | `spi` or `serial`. |
 | `glove_calibration_file` | Calibration YAML from `config/hand/`. |
-| `gripper_mapping` | Gripper-to-joint mapping YAML resolved from `dexhand_utils/config`. |
+| `gripper_mapping` | Multi-profile gripper-to-joint mapping YAML resolved from `dexhand_utils/config`; holds all grasp profiles. |
 | `run_foxglove_bridge_on_target` | Available in launches that directly expose the bringup bridge toggle. |
 
 ## Foxglove
