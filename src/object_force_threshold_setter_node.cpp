@@ -162,8 +162,7 @@ private:
   {
     const auto detections = renesas_model_utils::UtilsROS::decode_detections_from_poses(*msg);
     RCLCPP_INFO_ONCE(
-      this->get_logger(),
-      "First detection message received (%zu poses, %zu detections decoded).",
+      this->get_logger(), "First detection message received (%zu poses, %zu detections decoded).",
       msg->poses.size(), detections.size());
     if (detections.empty()) {
       // Keep the last applied threshold; do not reset last_applied_class_.
@@ -239,8 +238,8 @@ private:
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
-  auto node =
-    std::make_shared<renesas_demo_dexhand_w_sensors::ObjectForceThresholdSetter>(rclcpp::NodeOptions{});
+  auto node = std::make_shared<renesas_demo_dexhand_w_sensors::ObjectForceThresholdSetter>(
+    rclcpp::NodeOptions{});
   rclcpp::spin(node);
   rclcpp::shutdown();
   return 0;
