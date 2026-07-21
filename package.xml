@@ -16,13 +16,22 @@
   <depend>sensor_msgs</depend>
   <depend>renesas_model_utils_ros2</depend>
 
-  <!-- Composable AI nodes -->
-  <exec_depend>rclcpp_components</exec_depend>
-  <exec_depend>rzv_pose_estimation</exec_depend>
-  <exec_depend>rzv_soft_objects_detection</exec_depend>
+  <!-- R-Car V4H tri-cascade inference node (hand detect + hand landmark +
+       soft objects in one graph). diagnostic_msgs carries its per-stage
+       timings and is used by no other node here. -->
+  <depend condition="$PRODUCT == 'V4H'">diagnostic_msgs</depend>
+  <depend condition="$PRODUCT == 'V4H'">rcar_model</depend>
+  <depend condition="$PRODUCT == 'V4H'">rcar_yolox</depend>
+  <depend condition="$PRODUCT == 'V4H'">rcar_mediapipe_hand</depend>
+
+  <!-- RZ/V2H composable AI nodes -->
+  <exec_depend condition="$PRODUCT == 'V2H'">rclcpp_components</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V2H'">rzv_pose_estimation</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V2H'">rzv_soft_objects_detection</exec_depend>
 
   <!-- Camera -->
-  <depend version_eq="0.8.1">v4l2_camera</depend>
+  <exec_depend>v4l2_camera</exec_depend>
+  <exec_depend>usb_cam</exec_depend>
   <exec_depend>ros_gst_image_bridge</exec_depend>
 
   <!-- Visualization -->

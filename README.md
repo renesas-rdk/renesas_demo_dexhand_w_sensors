@@ -1,7 +1,10 @@
 # Renesas Demo DexHand with Sensors
 
 Top-level launch and configuration package for Inspire RH56E2 dexterous-hand
-demos on Renesas RZ/V2H RDK platforms.
+demos on Renesas RZ/V2H RDK and R-Car V4H platforms. The platform is selected
+by the `PRODUCT` environment variable of the build environment (`V2H` or
+`V4H`), which drives both the conditional dependencies in `package.xml` and the
+per-platform targets in `CMakeLists.txt`.
 
 The package wires together:
 
