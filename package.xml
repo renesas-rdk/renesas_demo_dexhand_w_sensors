@@ -30,9 +30,9 @@
   <exec_depend condition="$PRODUCT == 'V2H'">rzv_soft_objects_detection</exec_depend>
 
   <!-- Camera -->
-  <exec_depend>v4l2_camera</exec_depend>
-  <exec_depend>usb_cam</exec_depend>
-  <exec_depend>ros_gst_image_bridge</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V2H'">v4l2_camera</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V4H'">usb_cam</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V2H'">ros_gst_image_bridge</exec_depend>
 
   <!-- Visualization -->
   <exec_depend>foxglove_keypoint_publisher</exec_depend>
