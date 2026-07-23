@@ -142,7 +142,7 @@ def launch_setup(context, *args, **kwargs) -> List:
             parameters=[{"config_file": bbox_config}],
             remappings=[
                 ("/keypoint_poses", "/soft_objects_detection/bounding_box"),
-                ("/keypoint_visualization", "/soft_objects_bbox_visualization"),
+                ("/keypoint_visualization", "/soft_obj_bbox_visualization"),
             ],
             output="screen",
         )
