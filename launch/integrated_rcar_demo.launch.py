@@ -35,8 +35,10 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
+    ExecuteProcess,
     IncludeLaunchDescription,
     OpaqueFunction,
+    TimerAction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -58,6 +60,11 @@ def make_camera_node(name: str, video_device: str) -> Node:
     JPEG decode. usb_cam force-applies its own control defaults; its
     brightness default of 50 visibly darkens the C922, whose own default
     is 128.
+
+    Exposure is not set here: usb_cam 0.8.1 shells out to `v4l2-ctl -c
+    exposure_auto/exposure_absolute`, names uvcvideo dropped in Linux 5.10,
+    so its `autoexposure` parameter silently does nothing on this kernel.
+    See make_manual_exposure_action().
     """
     return Node(
         package="usb_cam",
@@ -75,6 +82,31 @@ def make_camera_node(name: str, video_device: str) -> Node:
             }
         ],
         output="screen",
+    )
+
+
+def make_manual_exposure_action(video_device: str, exposure: int = 150) -> TimerAction:
+    """Lock <video_device> to manual exposure once its camera node is streaming.
+
+    Runs at t=4s, after usb_cam has opened the device and applied its own
+    controls, so nothing overwrites this afterwards. The UVC driver keeps the
+    values for the life of the stream. `exposure` is in 100 us units
+    (C922 range 3..2047); lower it if the scene is still blown out.
+    """
+    return TimerAction(
+        period=4.0,
+        actions=[
+            ExecuteProcess(
+                cmd=[
+                    "v4l2-ctl",
+                    "--device",
+                    video_device,
+                    "-c",
+                    f"auto_exposure=1,exposure_time_absolute={exposure}",
+                ],
+                output="screen",
+            )
+        ],
     )
 
 
@@ -121,6 +153,8 @@ def launch_setup(context, *args, **kwargs) -> List:
     # 1. Cameras
     nodes.append(make_camera_node("hand_camera", hand_video_device))
     nodes.append(make_camera_node("soft_objects_camera", soft_objects_video_device))
+    nodes.append(make_manual_exposure_action(hand_video_device))
+    nodes.append(make_manual_exposure_action(soft_objects_video_device))
 
     # 2. The single three-model graph.
     nodes.append(
