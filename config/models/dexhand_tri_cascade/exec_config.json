@@ -1,0 +1,67 @@
+{
+	"app-opts": {
+		"frame_per_loop": 1,
+		"number_of_loops": 1,
+		"warmup": true
+	},
+	"compile-opts": {
+		"threads": 1,
+		"stream_input": true,
+		"print_inference": true,
+		"display_output": false
+	},
+	"inputs": {
+		"in0": {
+			"quantize": { "scale": 1.0, "zero": -128 }
+		},
+		"in1": {
+			"quantize": { "scale": 0.003921568859368563, "zero": -128 }
+		},
+		"in2": {
+			"quantize": { "scale": 1.0, "zero": -128 }
+		}
+	},
+	"outputs": {
+		"out0": [
+			{ "dequantize": { "scale": 0.019237153232097626, "zero": -54 } },
+			{ "dequantize": { "scale": 0.017673784866929054, "zero": -69 } },
+			{ "dequantize": { "scale": 0.023056235164403915, "zero": -60 } }
+		],
+		"out1": [
+			{ "dequantize": { "scale": 0.666671872138977,        "zero": -118 } },
+			{ "dequantize": { "scale": 0.00011117692338302732,   "zero": -128 } },
+			{ "dequantize": { "scale": 0.002750149928033352,     "zero": -128 } },
+			{ "dequantize": { "scale": 0.00036618547164835036,   "zero": -27  } }
+		],
+		"out2": [
+			{ "dequantize": { "scale": 0.020663779228925705, "zero": -56 } },
+			{ "dequantize": { "scale": 0.018724771216511726, "zero": -60 } },
+			{ "dequantize": { "scale": 0.01949669048190117, "zero": -58 } }
+		]
+	},
+	"models": {
+		"yolox_hand":     { "file": "models/yolox_hand/model_dsp1.so",            "runtime": "tvm" },
+		"mediapipe_dsp":  { "file": "models/mediapipe_hand_landmark/model_dsp0.so", "runtime": "tvm" },
+		"yolox_soft":     { "file": "models/yolox_soft/model_dsp2.so",            "runtime": "tvm" }
+	},
+	"connections": [
+		"in0[0] -> yolox_hand[0]",
+		"yolox_hand[0] -> out0[0]",
+		"yolox_hand[1] -> out0[1]",
+		"yolox_hand[2] -> out0[2]",
+		"in1[0] -> mediapipe_dsp[0]",
+		"mediapipe_dsp[0] -> out1[0]",
+		"mediapipe_dsp[1] -> out1[1]",
+		"mediapipe_dsp[2] -> out1[2]",
+		"mediapipe_dsp[3] -> out1[3]",
+		"in2[0] -> yolox_soft[0]",
+		"yolox_soft[0] -> out2[0]",
+		"yolox_soft[1] -> out2[1]",
+		"yolox_soft[2] -> out2[2]"
+	],
+	"workers": [
+		"yolox_hand",
+		"mediapipe_dsp",
+		"yolox_soft"
+	]
+}

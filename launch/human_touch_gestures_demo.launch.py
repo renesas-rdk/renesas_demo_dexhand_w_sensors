@@ -29,7 +29,7 @@ Click buttons from the Dexterous Hand Tactile Pads panel in the Foxglove, or
 
 Terminal 1 — start the demo with both components mocked:
 
-    ros2 launch rzv_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py use_mock_hardware:=true
+    ros2 launch renesas_demo_dexhand_w_sensors human_touch_gestures_demo.launch.py use_mock_hardware:=true
 
 Terminal 2 — watch the gesture stream:
 
@@ -138,7 +138,7 @@ def launch_setup(context, *args, **kwargs):
 
 def generate_launch_description():
     gesture_pkg_share = get_package_share_directory("human_touch_gestures")
-    demo_pkg_share = get_package_share_directory("rzv_demo_dexhand_w_sensors")
+    demo_pkg_share = get_package_share_directory("renesas_demo_dexhand_w_sensors")
     default_gesture_config = os.path.join(
         gesture_pkg_share, "config", "gesture_definitions.yaml"
     )

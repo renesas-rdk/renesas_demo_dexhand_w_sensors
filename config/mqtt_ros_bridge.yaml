@@ -1,4 +1,4 @@
-# r365_mqtt_ros_bridge metrics for rzv_demo_dexhand_w_sensors.
+# r365_mqtt_ros_bridge metrics for renesas_demo_dexhand_w_sensors.
 #
 # The bridge resolves mqtt.device_uuid and mqtt.host from the target image by
 # default:
