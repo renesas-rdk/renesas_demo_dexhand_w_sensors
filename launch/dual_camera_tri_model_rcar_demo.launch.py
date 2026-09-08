@@ -7,14 +7,13 @@
 """
 R-Car V4H perception demo: hand landmarks + soft-object detection.
 
-    USB camera (hand)         -> in0 yolox_hand    (YOLOX 640x640, DSP1)
-                                   -> crops -> in1 mediapipe_dsp (DSP0)
-    USB camera (soft objects) -> in2 yolox_soft    (YOLOX, DSP2)
+    USB camera (hand)         -> in0 yolox_hand    (YOLOX 640x640)
+                                   -> crops -> in1 mediapipe_landmark
+    USB camera (soft objects) -> in2 yolox_soft    (YOLOX)
 
 All three models are declared in a single exec_config.json and driven by one
-plain (non-composable) node: rcar_model's GraphContext is process-global and
-the DSP is single-process exclusive at model load, so the models cannot be
-split across composable nodes.
+plain (non-composable) node: rcar_model's GraphContext is process-global, so
+the models cannot be split across composable nodes.
 
 Topic names match the Foxglove layouts in config/foxglove/ and the downstream
 nodes, which consume the same PoseArray wire format.

@@ -127,7 +127,7 @@ void DexhandTriCascade::start_graph()
       m->set_bgr_input(bgr_input);
       return m;
     }
-    if (name == "mediapipe_dsp") {
+    if (name == "mediapipe_landmark") {
       auto m = std::make_unique<rcar_mediapipe_hand::MediapipeDspModel>();
       m->set_presence_threshold(presence_t);
       m->set_bgr_input(bgr_input);
@@ -161,7 +161,7 @@ void DexhandTriCascade::start_graph()
     [this](const std::string & model_name, std::unique_ptr<rcar_model::ModelResult> r) {
       if (model_name == "yolox_hand") {
         on_hand_result(std::move(r));
-      } else if (model_name == "mediapipe_dsp") {
+      } else if (model_name == "mediapipe_landmark") {
         on_landmark_result(std::move(r));
       } else if (model_name == "yolox_soft") {
         on_soft_object_result(std::move(r));

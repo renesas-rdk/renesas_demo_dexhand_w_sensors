@@ -52,9 +52,9 @@ struct SoftObjectTag
 // Three-model graph for the dexhand demo, in one ROS 2 node.
 //
 // Lanes (all inside a single exec_config, one GraphHandle):
-//   lane 0 - in0 -> yolox_hand    (hand detector)
-//   lane 1 - in1 -> mediapipe_dsp (hand landmarks)
-//   lane 2 - in2 -> yolox_soft    (soft-object detector)
+//   lane 0 - in0 -> yolox_hand         (hand detector)
+//   lane 1 - in1 -> mediapipe_landmark (hand landmarks)
+//   lane 2 - in2 -> yolox_soft         (soft-object detector)
 //
 // Lanes 0 and 1 form the hand-landmark cascade (detector feeds crops to the
 // landmark model); lane 2 is independent and driven by its own camera.

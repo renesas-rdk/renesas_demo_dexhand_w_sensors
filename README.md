@@ -11,8 +11,8 @@ The package wires together:
 - DRP-AI hand landmark estimation (`rzv_pose_estimation`, V2H)
 - DRP-AI soft-object detection (`rzv_soft_objects_detection`, V2H)
 - the R-Car tri-cascade perception node (`dexhand_tri_cascade`, V4H: YOLOX
-  hand detect + MediaPipe hand landmarks + YOLOX soft objects, one model per
-  DSP core in a single process)
+  hand detect + MediaPipe hand landmarks + YOLOX soft objects, all in a
+  single process)
 - Inspire RH56E2 hand + SSC tactile glove bringup
 - hand-landmark gripper teleoperation
 - object-aware force-threshold and gripper-mapping updates
@@ -46,7 +46,7 @@ V4H-only inference node:
 | `image_throttle_node` | Republishes a `sensor_msgs/Image` stream at a configured max FPS with explicit input/output QoS settings. Used for debug and soft-object AI branches. |
 | `object_force_threshold_setter` | Decodes the soft-object `PoseArray`, selects the highest-confidence class above `min_confidence`, and publishes a six-value force-threshold command. |
 | `object_gripper_mapping_setter` | Decodes the same detections and publishes a grasp-profile name (`full_hand`, `three_fingers`, `pinch`) on `set_grasp_profile` for `hand_gripper_action_adapter` to switch to. |
-| `dexhand_tri_cascade` (V4H only) | Runs all three V4H models (YOLOX hand -> MediaPipe landmarks, plus YOLOX soft objects) from one `exec_config.json` in a single process — `rcar_model`'s GraphContext is process-global and the DSP is single-process exclusive at model load, so the models cannot be split across nodes. Publishes the same `PoseArray` wire format and topic names as the V2H components. |
+| `dexhand_tri_cascade` (V4H only) | Runs all three V4H models (YOLOX hand -> MediaPipe landmarks, plus YOLOX soft objects) from one `exec_config.json` in a single process — `rcar_model`'s GraphContext is process-global, so the models cannot be split across nodes. Publishes the same `PoseArray` wire format and topic names as the V2H components. |
 
 The object-aware nodes use generic topic names (`detections` and
 `force_threshold_commands`) and the launch files remap them to the RH56E2 hand
@@ -200,7 +200,7 @@ ros2 launch renesas_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py
 
 Both R-Car demos run perception in the single `dexhand_tri_cascade` node
 (built only when `PRODUCT=V4H`) with all three models in one
-`exec_config.json` — one model per DSP core. The model shared objects live in
+`exec_config.json`. The model shared objects live in
 `config/models/dexhand_tri_cascade/` (Git LFS). Cameras run through `usb_cam`
 with `mjpeg2rgb` (two uncompressed 640x480 YUYV streams do not fit one USB
 2.0 root hub), and Foxglove panels read the `image_transport` `/compressed`

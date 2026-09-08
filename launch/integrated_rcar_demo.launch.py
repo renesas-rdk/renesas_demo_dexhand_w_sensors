@@ -19,9 +19,8 @@ duplicating shared components:
     - one foxglove_bridge instance from the shared hand/glove bringup
 
 Perception is a single plain (non-composable) dexhand_tri_cascade node:
-rcar_model's GraphContext is process-global and the DSP is single-process
-exclusive at model load, so all three models are declared in one
-exec_config.json. See dual_camera_tri_model_rcar_demo.launch.py.
+rcar_model's GraphContext is process-global, so all three models are
+declared in one exec_config.json. See dual_camera_tri_model_rcar_demo.launch.py.
 
 Foxglove reads the image_transport /compressed topics that usb_cam already
 advertises (~0.08 MB/frame vs ~0.92 MB raw), so no throttled image copy is

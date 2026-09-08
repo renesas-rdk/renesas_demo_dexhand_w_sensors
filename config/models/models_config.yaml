@@ -1,18 +1,14 @@
 dexhand_tri_cascade:
   # Single exec_config holding ALL THREE models the dexhand demo needs:
-  #   lane 0 = YOLOX hand detector          (DSP1 -> out0)
-  #   lane 1 = MediaPipe hand landmark      (DSP0 -> out1)
-  #   lane 2 = YOLOX soft-object detector   (DSP2 -> out2)
+  #   lane 0 = YOLOX hand detector          (-> out0)
+  #   lane 1 = MediaPipe hand landmark      (-> out1)
+  #   lane 2 = YOLOX soft-object detector   (-> out2)
   #
   # They MUST live in one exec_config driven by one process: rcar_model's
-  # GraphContext is process-global, and the V4H DSP is single-process
-  # exclusive at model load, so two GraphHandles (or two nodes) deadlock.
+  # GraphContext is process-global, so two GraphHandles (or two nodes)
+  # deadlock.
   # See rcar_pose_estimation/include/.../yolox_mediapipe_node.hpp for the
   # same invariant on the two-model cascade this is derived from.
-  #
-  # One TVM model per physical DSP core, hence the dsp0/dsp1/dsp2 split -
-  # yolox_soft uses its model_dsp2.so variant so it does not collide with
-  # the MediaPipe landmark model on DSP0.
   exec_config: "models/dexhand_tri_cascade/exec_config.json"
 
   # class_names here applies to the YOLOX *hand* detector (lane 0), because
