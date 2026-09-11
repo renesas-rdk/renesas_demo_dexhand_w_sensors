@@ -37,6 +37,7 @@ from launch.actions import (
     ExecuteProcess,
     IncludeLaunchDescription,
     OpaqueFunction,
+    SetEnvironmentVariable,
     TimerAction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -122,6 +123,9 @@ def launch_setup(context, *args, **kwargs) -> List:
     )
 
     nodes = []
+    # Limit TVM to one thread. On R-Car V4H, inference runs on the accelerator,
+    # and each additional TVM worker thread busy-waits on a CPU core.
+    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "1"))
 
     # 0. Hand + glove bringup. This starts controller_manager, controllers,
     # tactile_glove_state_broadcaster, hand_gripper_action_adapter, and the

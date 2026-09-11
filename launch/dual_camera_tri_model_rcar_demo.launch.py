@@ -27,6 +27,7 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     OpaqueFunction,
+    SetEnvironmentVariable,
 )
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -68,6 +69,9 @@ def launch_setup(context, *args, **kwargs) -> List:
 
     demo_pkg_share = get_package_share_directory("renesas_demo_dexhand_w_sensors")
     nodes = []
+    # Limit TVM to one thread. On R-Car V4H, inference runs on the accelerator,
+    # and each additional TVM worker thread busy-waits on a CPU core.
+    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "1"))
 
     # 1. Cameras
     nodes.append(make_camera_node("hand_camera", hand_video_device))
