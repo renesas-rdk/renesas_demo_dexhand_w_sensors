@@ -27,7 +27,6 @@ from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
     OpaqueFunction,
-    SetEnvironmentVariable,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -81,7 +80,6 @@ def launch_setup(context, *args, **kwargs):
     )
 
     # 1. TVM threads for DRP-AI inference.
-    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "2"))
 
     def make_image_throttle_node(name, input_topic, fps, output_topic):
         return Node(
@@ -385,7 +383,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "soft_objects_model_type",
-                default_value="yolox_soft_objects_backup",
+                default_value="yolox_soft_objects",
                 description="Soft-objects detection model type.",
             ),
             DeclareLaunchArgument(

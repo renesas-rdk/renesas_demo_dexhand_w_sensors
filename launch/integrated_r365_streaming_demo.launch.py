@@ -252,7 +252,6 @@ def launch_setup(context, *args, **kwargs):
         # files when this many participants start at once on this target.
         # Force UDPv4-only so all processes join the ROS graph reliably.
         SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4"),
-        SetEnvironmentVariable("TVM_NUM_THREADS", "2"),
     ]
 
     # 0. Hand + glove bringup. This starts controller_manager, controllers,
@@ -658,7 +657,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "soft_objects_model_type",
-                default_value="yolox_soft_objects_backup",
+                default_value="yolox_soft_objects",
                 description="Soft-objects detection model type.",
             ),
             DeclareLaunchArgument(

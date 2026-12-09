@@ -29,7 +29,6 @@ from launch import LaunchDescription
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
 from launch.actions import (
-    SetEnvironmentVariable,
     DeclareLaunchArgument,
     OpaqueFunction,
 )
@@ -61,7 +60,6 @@ def launch_setup(context, *args, **kwargs):
     nodes = []
 
     # Set TVM threads
-    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "2"))
 
     def make_image_throttle_node(name, input_topic, fps, output_topic):
         return Node(
@@ -79,7 +77,6 @@ def launch_setup(context, *args, **kwargs):
                 }
             ],
         )
-
 
     # 1. Camera nodes — one per AI node so each gets its own frame stream
 

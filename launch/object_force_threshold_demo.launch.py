@@ -28,7 +28,6 @@ from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
     OpaqueFunction,
-    SetEnvironmentVariable,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -68,7 +67,6 @@ def launch_setup(context, *args, **kwargs):
     nodes.append(hand_glove_bringup)
 
     # 1. TVM threads for DRP-AI inference.
-    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "2"))
 
     # 2. USB camera feeding the YOLOX soft-objects detector.
     soft_objects_camera_node = Node(

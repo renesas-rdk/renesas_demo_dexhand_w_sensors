@@ -427,7 +427,6 @@ soft-object inference timing:
   MJPG decoded to rgb8 by `usb_cam` (V4H)
 - V2H AI containers use `component_container_mt`; the V4H demos use the
   single-process `dexhand_tri_cascade` node instead
-- The V2H launch files set `TVM_NUM_THREADS=2` for DRP-AI inference
 - `integrated_r365_streaming_demo.launch.py` also sets
   `FASTDDS_BUILTIN_TRANSPORTS=UDPv4` to avoid Fast DDS shared-memory lock
   issues with the larger streaming graph
