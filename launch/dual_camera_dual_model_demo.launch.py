@@ -171,6 +171,10 @@ def launch_setup(context, *args, **kwargs):
                         "bbox_expansion_scale": 1.5,
                         "bbox_size_threshold": 32,
                         "image_qos_reliability": "best_effort",
+                        # Drop results the landmark model does not recognise as a hand, and
+                        # follow the hand with a tight, rotation-aligned crop between detections.
+                        "landmark_confidence_threshold": 0.5,
+                        "roi_tracking_enabled": True,
                     }
                 ],
                 remappings=[
