@@ -96,7 +96,11 @@ def launch_setup(context, *args, **kwargs):
             }
         ],
         remappings=[
+            # image_transport and camera_info topics are not covered by the rule above;
+            # without these both cameras would share /image_raw/compressed.
             ("/image_raw", "/hand_camera/image_raw"),
+            ("/image_raw/compressed", "/hand_camera/image_raw/compressed"),
+            ("/camera_info", "/hand_camera/camera_info"),
         ],
     )
     nodes.append(hand_camera_node)
@@ -117,7 +121,11 @@ def launch_setup(context, *args, **kwargs):
             }
         ],
         remappings=[
+            # image_transport and camera_info topics are not covered by the rule above;
+            # without these both cameras would share /image_raw/compressed.
             ("/image_raw", "/soft_objects_camera/image_raw_full_rate"),
+            ("/image_raw/compressed", "/soft_objects_camera/image_raw/compressed"),
+            ("/camera_info", "/soft_objects_camera/camera_info"),
         ],
     )
     nodes.append(soft_objects_camera_node)
@@ -171,6 +179,10 @@ def launch_setup(context, *args, **kwargs):
                         "bbox_expansion_scale": 1.5,
                         "bbox_size_threshold": 32,
                         "image_qos_reliability": "best_effort",
+                        # Drop results the landmark model does not recognise as a hand, and
+                        # follow the hand with a tight, rotation-aligned crop between detections.
+                        "landmark_confidence_threshold": 0.5,
+                        "roi_tracking_enabled": True,
                     }
                 ],
                 remappings=[
