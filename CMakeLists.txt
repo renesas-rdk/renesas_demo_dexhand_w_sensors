@@ -38,7 +38,7 @@ find_package(v4l2_camera QUIET)
 
 # The model-utils public header transitively pulls in OpenCV from its own
 # public header, so consumers must locate OpenCV themselves.
-find_package(OpenCV REQUIRED COMPONENTS core)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc)
 
 # Object-aware force threshold setter node
 add_executable(object_force_threshold_setter

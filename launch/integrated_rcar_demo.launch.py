@@ -175,6 +175,10 @@ def launch_setup(context, *args, **kwargs) -> List:
                     "landmark_queue_depth": 8,
                     "smoothing_enabled": True,
                     "smoothing_factor": 0.6,
+                    # Follow one hand with a tight, rotation-aligned landmark crop and run the
+                    # hand detector only when the hand is lost (helps with tilted or close hands).
+                    "roi_tracking_enabled": True,
+                    "bbox_expansion_scale": 1.5,
                     # Keep in sync with config/hand/object_force_thresholds.yaml.
                     "soft_object_class_names": [
                         "carrot",

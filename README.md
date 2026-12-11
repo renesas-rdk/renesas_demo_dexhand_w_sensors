@@ -206,6 +206,13 @@ with `mjpeg2rgb` (two uncompressed 640x480 YUYV streams do not fit one USB
 2.0 root hub), and Foxglove panels read the `image_transport` `/compressed`
 topics `usb_cam` already advertises.
 
+The node sends only the largest detected hand to the landmark model. With
+`roi_tracking_enabled` (off by default in the node, on in both launch files)
+it then follows that hand with a square crop aligned with the hand and runs
+the hand detector again only once the hand is lost, which keeps tilted or
+close hands usable. `bbox_expansion_scale` sizes the square around a
+detection while the hand is being acquired.
+
 Integrated demo (hand + glove bringup, teleop, object-aware setters, tactile
 gestures, overlays — same graph as the V2H integrated demo):
 

@@ -6,10 +6,12 @@
 // ********************************************************************************************************************
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <diagnostic_msgs/msg/diagnostic_status.hpp>
 #include <geometry_msgs/msg/pose_array.hpp>
 #include <memory>
+#include <mutex>
 #include <opencv2/core.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
@@ -41,6 +43,21 @@ struct LandmarkTag
 {
   cv::Rect source_bbox;
   std_msgs::msg::Header header;
+  // Set when the input is a rotated square patch instead of an axis-aligned crop: keypoints are
+  // then mapped back to the source frame with patch_to_image instead of the bbox offset.
+  bool rotated{false};
+  cv::Matx23f patch_to_image;
+  // The patch came from following the hand's previous landmarks, not from a detection.
+  bool tracked{false};
+  cv::Size frame_size;
+};
+
+// Square region of the camera image that is cropped, rotated and handed to the landmark model.
+struct HandRoi
+{
+  cv::Point2f center;  // image pixels
+  float side{0.0f};    // image pixels
+  cv::Point2f up{0.0f, -1.0f};  // unit vector: image direction that becomes "up" in the crop
 };
 
 // Soft-object lane: only the header is needed - no downstream crop.
@@ -72,6 +89,11 @@ private:
   void on_landmark_result(std::unique_ptr<rcar_model::ModelResult> r);
   void on_soft_object_result(std::unique_ptr<rcar_model::ModelResult> r);
 
+  // Crop the rotated square `roi` out of `frame` and queue it for the landmark model.
+  bool push_roi_patch(
+    const cv::Mat & frame, const HandRoi & roi, const std_msgs::msg::Header & header,
+    bool tracked);
+
   geometry_msgs::msg::PoseArray to_bbox_pose_array(
     const std::vector<rcar_yolox::YOLOXDetection> & dets,
     const std_msgs::msg::Header & header) const;
@@ -89,6 +111,22 @@ private:
   bool smoothing_enabled_{true};
   double smoothing_factor_{0.7};
   std::vector<rcar_model::KeyPoint> prev_landmarks_;
+
+  // Hand tracking: after a landmark result with the hand present, the next frame's landmark
+  // crop is taken from where those landmarks were, as a square aligned with the hand, and the
+  // hand detector only runs again once the hand is lost.
+  bool roi_tracking_enabled_{false};
+  // Size of the square around a detection, relative to the box's longer side, while acquiring.
+  double bbox_expansion_scale_{1.0};
+  std::string hand_class_;     // label for the box published while tracking
+  std::mutex tracking_mutex_;  // image callback and graph result threads share the state below
+  HandRoi tracked_roi_;
+  bool tracked_roi_valid_{false};
+  // One tracked patch at a time, so the landmark lane never falls behind the camera.
+  bool tracking_in_flight_{false};
+  std::chrono::steady_clock::time_point tracking_pushed_at_;
+  // Crop orientation tried for the next detection; advances until the hand is recognised.
+  unsigned int acquisition_attempt_{0};
 
   renesas_model_utils::V4HModelConfig cfg_;
 
