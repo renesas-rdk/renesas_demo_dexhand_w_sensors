@@ -51,8 +51,8 @@ HAND_LANDMARKS_TOPIC = "/hand_landmark_estimation/hand_landmarks"
 SOFT_OBJECTS_BBOX_TOPIC = "/soft_objects_detection/bounding_box"
 
 
-def make_camera_node(name: str, video_device: str) -> Node:
-    """USB camera publishing 640x480@15 rgb8 under /<name>/image_raw.
+def make_camera_node(name: str, video_device: str, framerate: float) -> Node:
+    """USB camera publishing 640x480 rgb8 at <framerate> under /<name>/image_raw.
 
     Both webcams share one USB 2.0 root hub (480 Mbit/s), which cannot carry
     two uncompressed 640x480 YUYV streams at once. Requesting MJPG and
@@ -76,7 +76,7 @@ def make_camera_node(name: str, video_device: str) -> Node:
                 "video_device": video_device,
                 "image_width": 640,
                 "image_height": 480,
-                "framerate": 15.0,
+                "framerate": framerate,
                 "pixel_format": "mjpeg2rgb",
                 "brightness": 128,
             }
@@ -91,7 +91,8 @@ def make_manual_exposure_action(video_device: str, exposure: int = 150) -> Timer
     Runs at t=4s, after usb_cam has opened the device and applied its own
     controls, so nothing overwrites this afterwards. The UVC driver keeps the
     values for the life of the stream. `exposure` is in 100 us units
-    (C922 range 3..2047); lower it if the scene is still blown out.
+    (C922 range 3..2047); lower it if the scene is still blown out. Keep it
+    under the frame period (333 at 30 fps) or the camera drops frames.
     """
     return TimerAction(
         period=4.0,
@@ -120,6 +121,12 @@ def launch_setup(context, *args, **kwargs) -> List:
     event_topic = LaunchConfiguration("event_topic").perform(context)
     force_threshold_config = LaunchConfiguration("force_threshold_config").perform(
         context
+    )
+    hand_camera_framerate = float(
+        LaunchConfiguration("hand_camera_framerate").perform(context)
+    )
+    soft_objects_camera_framerate = float(
+        LaunchConfiguration("soft_objects_camera_framerate").perform(context)
     )
 
     nodes = []
@@ -154,8 +161,15 @@ def launch_setup(context, *args, **kwargs) -> List:
     )
 
     # 1. Cameras
-    nodes.append(make_camera_node("hand_camera", hand_video_device))
-    nodes.append(make_camera_node("soft_objects_camera", soft_objects_video_device))
+    # The hand camera runs at 30 fps like the single-camera renesas_demo_dexhand
+    # demo, so landmarks follow the hand closely. Soft objects barely move and
+    # need no more than 15 fps.
+    nodes.append(make_camera_node("hand_camera", hand_video_device, hand_camera_framerate))
+    nodes.append(
+        make_camera_node(
+            "soft_objects_camera", soft_objects_video_device, soft_objects_camera_framerate
+        )
+    )
     nodes.append(make_manual_exposure_action(hand_video_device))
     nodes.append(make_manual_exposure_action(soft_objects_video_device))
 
@@ -174,7 +188,9 @@ def launch_setup(context, *args, **kwargs) -> List:
                     "processing_queue_size": 1,
                     "landmark_queue_depth": 8,
                     "smoothing_enabled": True,
-                    "smoothing_factor": 0.6,
+                    # EMA weight of the previous landmarks: higher is smoother but lags
+                    # more. 0.3 matches renesas_demo_dexhand's R-Car demo.
+                    "smoothing_factor": 0.3,
                     # Follow one hand with a tight, rotation-aligned landmark crop and run the
                     # hand detector only when the hand is lost (helps with tilted or close hands).
                     "roi_tracking_enabled": True,
@@ -389,6 +405,16 @@ def generate_launch_description() -> LaunchDescription:
                 "soft_objects_video_device",
                 default_value="/dev/video2",
                 description="Video device for the soft-objects detection camera.",
+            ),
+            DeclareLaunchArgument(
+                "hand_camera_framerate",
+                default_value="30.0",
+                description="Hand-landmark camera frame rate (MJPEG, fps).",
+            ),
+            DeclareLaunchArgument(
+                "soft_objects_camera_framerate",
+                default_value="15.0",
+                description="Soft-objects camera frame rate (MJPEG, fps).",
             ),
             # --- Hand landmark teleoperation ---
             DeclareLaunchArgument(
