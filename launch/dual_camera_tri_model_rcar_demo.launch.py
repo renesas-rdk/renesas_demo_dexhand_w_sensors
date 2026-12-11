@@ -124,9 +124,24 @@ def launch_setup(context, *args, **kwargs) -> List:
         )
     )
 
-    # 3. Foxglove bounding-box overlays.
+    # 3. Foxglove bounding-box and hand-landmark overlays.
     fkp_share = get_package_share_directory("foxglove_keypoint_publisher")
     bbox_config = os.path.join(fkp_share, "config/poses/bounding_box.yaml")
+    landmark_config = os.path.join(fkp_share, "config/poses/hand_landmarks.yaml")
+
+    nodes.append(
+        Node(
+            package="foxglove_keypoint_publisher",
+            executable="foxglove_keypoint_publisher_node",
+            name="foxglove_hand_landmark_publisher",
+            parameters=[{"config_file": landmark_config}],
+            remappings=[
+                ("/keypoint_poses", "/hand_landmark_estimation/hand_landmarks"),
+                ("/keypoint_visualization", "/landmarks_visualization"),
+            ],
+            output="screen",
+        )
+    )
 
     nodes.append(
         Node(
