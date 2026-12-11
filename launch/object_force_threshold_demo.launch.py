@@ -84,7 +84,11 @@ def launch_setup(context, *args, **kwargs):
             }
         ],
         remappings=[
+            # image_transport and camera_info topics are not covered by the rule above;
+            # without these both cameras would share /image_raw/compressed.
             ("/image_raw", "/soft_objects_camera/image_raw"),
+            ("/image_raw/compressed", "/soft_objects_camera/image_raw/compressed"),
+            ("/camera_info", "/soft_objects_camera/camera_info"),
         ],
     )
     nodes.append(soft_objects_camera_node)
