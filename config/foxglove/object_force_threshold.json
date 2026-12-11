@@ -346,7 +346,7 @@
       },
       "synchronize": false,
       "imageMode": {
-        "imageTopic": "/soft_objects_camera/image_raw_debug",
+        "imageTopic": "/soft_objects_camera/image_raw/compressed",
         "annotations": {
           "/hand_inference_timing_visualization": {
             "visible": true
