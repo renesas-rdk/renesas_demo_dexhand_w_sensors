@@ -184,10 +184,11 @@ ros2 launch renesas_demo_dexhand_w_sensors dual_camera_dual_model_demo.launch.py
 Both AI components run in one `component_container_mt`, which lets them share
 the in-process DRP-AI scheduler. The soft-object AI branch uses
 `soft_objects_camera_ai_fps` (default `2.0`) to reduce contention with the
-hand-landmark pipeline. Foxglove debug streams default to 10 FPS:
+hand-landmark pipeline. Foxglove shows the JPEG copies that the cameras
+publish through image_transport:
 
-- `/hand_camera/image_raw_debug`
-- `/soft_objects_camera/image_raw_debug`
+- `/hand_camera/image_raw/compressed`
+- `/soft_objects_camera/image_raw/compressed`
 
 Disable the target-side Foxglove bridge if another ROS 2 machine will run it:
 

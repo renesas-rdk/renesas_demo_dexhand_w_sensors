@@ -51,8 +51,6 @@ def launch_setup(context, *args, **kwargs):
     soft_objects_video_device = LaunchConfiguration("soft_objects_video_device")
     camera_image_qos_reliability = LaunchConfiguration("camera_image_qos_reliability").perform(context)
     soft_objects_camera_ai_fps = LaunchConfiguration("soft_objects_camera_ai_fps")
-    hand_camera_debug_fps = LaunchConfiguration("hand_camera_debug_fps")
-    soft_objects_camera_debug_fps = LaunchConfiguration("soft_objects_camera_debug_fps")
     run_foxglove_bridge_on_target = LaunchConfiguration("run_foxglove_bridge_on_target")
 
     foxglove_keypoint_pkg_dir = get_package_share_directory("foxglove_keypoint_publisher")
@@ -138,24 +136,6 @@ def launch_setup(context, *args, **kwargs):
         output_topic="/soft_objects_camera/image_raw",
     )
     nodes.append(soft_objects_camera_throttle)
-
-    # 1.4 Foxglove debug image streams. AI keeps using the full configured camera
-    # feeds above; only the debug-view topics are throttled.
-    hand_camera_debug_throttle = make_image_throttle_node(
-        name="hand_camera_debug_throttle",
-        input_topic="/hand_camera/image_raw",
-        fps=hand_camera_debug_fps,
-        output_topic="/hand_camera/image_raw_debug",
-    )
-    nodes.append(hand_camera_debug_throttle)
-
-    soft_objects_camera_debug_throttle = make_image_throttle_node(
-        name="soft_objects_camera_debug_throttle",
-        input_topic="/soft_objects_camera/image_raw_full_rate",
-        fps=soft_objects_camera_debug_fps,
-        output_topic="/soft_objects_camera/image_raw_debug",
-    )
-    nodes.append(soft_objects_camera_debug_throttle)
 
     # 2. Composable node container with both AI nodes
     #    Both nodes share the same process → shared DrpScheduler singleton
@@ -348,16 +328,6 @@ def generate_launch_description():
                 "soft_objects_camera_ai_fps",
                 default_value="2.0",
                 description="Throttle rate for /soft_objects_camera/image_raw used by soft object detection.",
-            ),
-            DeclareLaunchArgument(
-                "hand_camera_debug_fps",
-                default_value="10.0",
-                description="Foxglove debug throttle rate for /hand_camera/image_raw_debug.",
-            ),
-            DeclareLaunchArgument(
-                "soft_objects_camera_debug_fps",
-                default_value="10.0",
-                description="Foxglove debug throttle rate for /soft_objects_camera/image_raw_debug.",
             ),
             DeclareLaunchArgument(
                 "run_foxglove_bridge_on_target",
